@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowDown, Loader2, Paperclip, Send, X } from "lucide-react";
+import { AlertCircle, ArrowDown, Check, Clock, Loader2, Paperclip, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   ATTACHMENT_ACCEPT,
@@ -13,6 +13,18 @@ import { notifyNewMessage } from "../lib/push";
 import { formatDayLabel, formatTime } from "../lib/format";
 import { usePortalUnread } from "../lib/unread";
 import type { PortalMessage, SenderRole } from "../lib/types";
+import {
+  groupPosition,
+  isAlreadySaved,
+  makeOutgoing,
+  mergeFetched,
+  outboxKey,
+  readUnsent,
+  setStatus,
+  settle,
+  writeUnsent,
+  type ChatMessage,
+} from "../lib/outbox";
 
 interface ChatProps {
   clientId: string;
@@ -24,6 +36,20 @@ interface ChatProps {
 
 /** How close to the bottom still counts as "reading the latest". */
 const STICK_THRESHOLD_PX = 80;
+
+/** A picked file shown in its bubble before (or instead of) the upload. */
+function LocalAttachment({ preview, name }: { preview?: string; name: string | null }) {
+  const label = name ?? "Příloha";
+  if (preview) {
+    return <img src={preview} alt={label} className="rounded-xl max-h-64 w-auto opacity-80" />;
+  }
+  return (
+    <div className="flex items-center gap-2 text-sm opacity-80 break-all">
+      <Paperclip className="h-3.5 w-3.5 shrink-0" />
+      {label}
+    </div>
+  );
+}
 
 /** The bucket is private, so each attachment needs a short-lived signed URL. */
 function Attachment({ path, name }: { path: string; name: string | null }) {
@@ -90,6 +116,15 @@ function Attachment({ path, name }: { path: string; name: string | null }) {
   );
 }
 
+/** Clock while sending, a tick once the server has it — next to the time. */
+function DeliveryMark({ message }: { message: ChatMessage }) {
+  if (message.status === "sending") {
+    return <Clock className="h-3 w-3" aria-label="Odesílá se" />;
+  }
+  if (message.status === "failed") return null;
+  return <Check className="h-3 w-3" aria-label="Odesláno" />;
+}
+
 /**
  * The thread, memoised on its messages. The draft lives in the composer, so a
  * keystroke re-renders the text box and nothing else — before the split, every
@@ -98,19 +133,25 @@ function Attachment({ path, name }: { path: string; name: string | null }) {
 const MessageList = memo(function MessageList({
   messages,
   as,
+  onRetry,
 }: {
-  messages: PortalMessage[];
+  messages: ChatMessage[];
   as: SenderRole;
+  onRetry: (id: string) => void;
 }) {
   let lastDay = "";
 
   return (
     <>
-      {messages.map((message) => {
+      {messages.map((message, index) => {
         const mine = message.sender_role === as;
         const day = formatDayLabel(message.created_at);
         const showDay = day !== lastDay;
         lastDay = day;
+        // Bubbles from one side a few minutes apart stack as one group: tight
+        // spacing, and only the last one carries the tail.
+        const { joinsNext } = groupPosition(messages, index);
+        const failed = message.status === "failed";
 
         return (
           <div key={message.id}>
@@ -122,18 +163,26 @@ const MessageList = memo(function MessageList({
               </div>
             )}
 
-            <div className={`flex ${mine ? "justify-end" : "justify-start"} mb-1.5`}>
+            <div
+              className={`flex flex-col ${mine ? "items-end" : "items-start"} ${
+                joinsNext ? "mb-0.5" : "mb-2"
+              }`}
+            >
               <div
                 className={[
                   "max-w-[85%] sm:max-w-[70%] rounded-2xl px-4 py-2.5 space-y-2",
                   mine
-                    ? "bg-primary text-primary-foreground rounded-br-md"
-                    : "bg-secondary text-secondary-foreground rounded-bl-md",
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-secondary text-secondary-foreground",
+                  joinsNext ? "" : mine ? "rounded-br-md" : "rounded-bl-md",
+                  failed ? "opacity-60" : "",
                 ].join(" ")}
               >
-                {message.attachment_url && (
+                {message.attachment_url ? (
                   <Attachment path={message.attachment_url} name={message.attachment_name} />
-                )}
+                ) : message.pendingFile || message.localPreview ? (
+                  <LocalAttachment preview={message.localPreview} name={message.attachment_name} />
+                ) : null}
 
                 {message.body && (
                   <p className="text-[15px] leading-relaxed whitespace-pre-wrap break-words">
@@ -142,13 +191,25 @@ const MessageList = memo(function MessageList({
                 )}
 
                 <p
-                  className={`text-[10px] tabular-nums ${
+                  className={`flex items-center justify-end gap-1 text-[10px] tabular-nums ${
                     mine ? "text-primary-foreground/60" : "text-muted-foreground"
-                  } text-right`}
+                  }`}
                 >
                   {formatTime(message.created_at)}
+                  {mine && <DeliveryMark message={message} />}
                 </p>
               </div>
+
+              {failed && (
+                <button
+                  type="button"
+                  onClick={() => onRetry(message.id)}
+                  className="mt-1 mb-1 inline-flex items-center gap-1 text-xs text-destructive min-h-[32px] px-1"
+                >
+                  <AlertCircle className="h-3.5 w-3.5" />
+                  Neodesláno · klepněte pro nový pokus
+                </button>
+              )}
             </div>
           </div>
         );
@@ -199,16 +260,16 @@ function enterSends(): boolean {
 function Composer({
   clientId,
   as,
-  onSent,
+  onSend,
 }: {
   clientId: string;
   as: SenderRole;
-  onSent: (message: PortalMessage) => void;
+  /** Puts the message in the thread at once; delivery runs behind it. */
+  onSend: (body: string, file: File | null) => void;
 }) {
   const storageKey = draftKey(clientId, as);
   const [draft, setDraft] = useState(() => readDraft(storageKey));
   const [pendingFile, setPendingFile] = useState<File | null>(null);
-  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -261,55 +322,18 @@ function Composer({
     setPendingFile(file);
   }
 
-  async function handleSend(event?: React.FormEvent) {
+  function handleSend(event?: React.FormEvent) {
     event?.preventDefault();
-    if (sending) return;
     if (!draft.trim() && !pendingFile) return;
 
-    setSending(true);
+    // Like WhatsApp: the box empties at once and the message is already in the
+    // thread with a clock. Waiting for the server here is what made sending
+    // feel slow, and it blocked the next message until the first had landed.
+    onSend(draft, pendingFile);
     setError(null);
-
-    try {
-      let attachmentPath: string | null = null;
-      let attachmentName: string | null = null;
-
-      if (pendingFile) {
-        const checked = checkAttachment(pendingFile);
-        if (checked.error) throw new Error(checked.error);
-
-        const uploaded = await uploadAttachment(clientId, pendingFile, checked.contentType);
-        attachmentPath = uploaded.path;
-        attachmentName = uploaded.name;
-      }
-
-      const { data, error: insertError } = await db
-        .from("portal_messages")
-        .insert({
-          client_id: clientId,
-          sender_role: as,
-          body: draft.trim() || null,
-          attachment_url: attachmentPath,
-          attachment_name: attachmentName,
-        })
-        .select()
-        .single();
-
-      if (insertError) throw new Error(insertError.message);
-
-      onSent(data as PortalMessage);
-
-      // Fire-and-forget: the message is already saved, so a push failure must
-      // not be reported as a send failure.
-      void notifyNewMessage((data as PortalMessage).id);
-
-      setDraft("");
-      setPendingFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Zprávu se nepodařilo odeslat.");
-    } finally {
-      setSending(false);
-    }
+    setDraft("");
+    setPendingFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   return (
@@ -372,7 +396,7 @@ function Composer({
                 enterSends()
               ) {
                 event.preventDefault();
-                void handleSend();
+                handleSend();
               }
             }}
             rows={1}
@@ -383,7 +407,7 @@ function Composer({
           <Button
             type="submit"
             size="icon"
-            disabled={sending || (!draft.trim() && !pendingFile)}
+            disabled={!draft.trim() && !pendingFile}
             // Taking focus would blur the text box, and on a phone that drops
             // the keyboard after every single message.
             onMouseDown={(event) => event.preventDefault()}
@@ -391,7 +415,7 @@ function Composer({
             style={{ background: "var(--gradient-primary)" }}
             aria-label="Odeslat"
           >
-            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            <Send className="h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -400,7 +424,8 @@ function Composer({
 }
 
 export default function Chat({ clientId, as, heading }: ChatProps) {
-  const [messages, setMessages] = useState<PortalMessage[]>([]);
+  const unsentKey = outboxKey(clientId, as);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => readUnsent(unsentKey));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -414,6 +439,17 @@ export default function Chat({ clientId, as, heading }: ChatProps) {
   // Messages from the other side that arrived while the reader was scrolled
   // up. Without a marker they landed silently below the fold.
   const [unseenBelow, setUnseenBelow] = useState(0);
+  // The latest list, for delivery code that runs outside a render.
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  // Deliveries run one after another, so two quick messages reach the server
+  // (and get their created_at) in the order they were sent.
+  const queueRef = useRef<Promise<void>>(Promise.resolve());
+
+  // Unsent text survives leaving the chat or closing the app.
+  useEffect(() => {
+    writeUnsent(unsentKey, messages);
+  }, [unsentKey, messages]);
 
   const snapToBottom = useCallback(() => {
     const scroller = scrollRef.current;
@@ -464,15 +500,8 @@ export default function Chat({ clientId, as, heading }: ChatProps) {
           setLoadError(null);
           const fetched = (data as PortalMessage[]) ?? [];
           // Keep anything that landed (sent, or via realtime) while this
-          // request was in flight — the response can be older than the screen.
-          setMessages((current) => {
-            const known = new Set(fetched.map((message) => message.id));
-            const newest = fetched[fetched.length - 1]?.created_at ?? "";
-            const later = current.filter(
-              (message) => !known.has(message.id) && message.created_at > newest,
-            );
-            return later.length ? [...fetched, ...later] : fetched;
-          });
+          // request was in flight, and every message still being sent.
+          setMessages((current) => mergeFetched(current, fetched));
           setLoading(false);
           // The thread is on screen, so it counts as read.
           void markMessagesSeen(clientId);
@@ -503,12 +532,8 @@ export default function Chat({ clientId, as, heading }: ChatProps) {
         },
         (payload) => {
           const incoming = payload.new as PortalMessage;
-          setMessages((current) =>
-            // The sender already appended it optimistically.
-            current.some((message) => message.id === incoming.id)
-              ? current
-              : [...current, incoming],
-          );
+          // Our own message echoed back replaces its local bubble (clock → tick).
+          setMessages((current) => settle(current, incoming));
           if (incoming.sender_role !== as && !stuckRef.current) {
             setUnseenBelow((count) => count + 1);
           }
@@ -530,14 +555,91 @@ export default function Chat({ clientId, as, heading }: ChatProps) {
     };
   }, [clientId, as, markMessagesSeen]);
 
-  const handleSent = useCallback((sent: PortalMessage) => {
-    // Your own message always brings you back down, even from deep in history.
-    stuckRef.current = true;
-    setUnseenBelow(0);
-    setMessages((current) =>
-      current.some((message) => message.id === sent.id) ? current : [...current, sent],
-    );
-  }, []);
+  /** Uploads (if needed) and inserts one local message; marks it failed on error. */
+  const deliver = useCallback(
+    async (id: string) => {
+      const message = messagesRef.current.find((item) => item.id === id);
+      if (!message || !message.status) return;
+
+      try {
+        let attachmentUrl = message.attachment_url;
+        if (message.pendingFile && !attachmentUrl) {
+          const checked = checkAttachment(message.pendingFile);
+          if (checked.error) throw new Error(checked.error);
+          const uploaded = await uploadAttachment(
+            message.client_id,
+            message.pendingFile,
+            checked.contentType,
+          );
+          attachmentUrl = uploaded.path;
+          // Remembered on the bubble, so a retry does not upload the file twice.
+          setMessages((current) => setStatus(current, id, { attachment_url: uploaded.path }));
+          messagesRef.current = setStatus(messagesRef.current, id, { attachment_url: uploaded.path });
+        }
+
+        const { data, error } = await db
+          .from("portal_messages")
+          .insert({
+            id,
+            client_id: message.client_id,
+            sender_role: message.sender_role,
+            body: message.body,
+            attachment_url: attachmentUrl,
+            attachment_name: message.attachment_name,
+          })
+          .select()
+          .single();
+
+        let saved = data as PortalMessage | null;
+        if (error) {
+          if (!isAlreadySaved(error)) throw new Error(error.message);
+          // An earlier try landed but its answer got lost: take the saved row.
+          const existing = await db.from("portal_messages").select("*").eq("id", id).single();
+          saved = (existing.data as PortalMessage | null) ?? null;
+          if (!saved) throw new Error(existing.error?.message ?? "missing");
+        } else {
+          // Fire-and-forget: the message is saved, so a push failure must not
+          // be reported as a send failure. Only on the first save, never twice.
+          void notifyNewMessage(id);
+        }
+
+        if (message.localPreview) URL.revokeObjectURL(message.localPreview);
+        setMessages((current) => settle(current, saved as PortalMessage));
+      } catch {
+        setMessages((current) => setStatus(current, id, { status: "failed" }));
+      }
+    },
+    [],
+  );
+
+  const enqueue = useCallback(
+    (id: string) => {
+      queueRef.current = queueRef.current.then(() => deliver(id));
+    },
+    [deliver],
+  );
+
+  const handleSend = useCallback(
+    (body: string, file: File | null) => {
+      const outgoing = makeOutgoing(clientId, as, body, file);
+      // Your own message always brings you back down, even from deep in history.
+      stuckRef.current = true;
+      setUnseenBelow(0);
+      messagesRef.current = [...messagesRef.current, outgoing];
+      setMessages((current) => [...current, outgoing]);
+      enqueue(outgoing.id);
+    },
+    [clientId, as, enqueue],
+  );
+
+  const handleRetry = useCallback(
+    (id: string) => {
+      messagesRef.current = setStatus(messagesRef.current, id, { status: "sending" });
+      setMessages((current) => setStatus(current, id, { status: "sending" }));
+      enqueue(id);
+    },
+    [enqueue],
+  );
 
   const jumpToLatest = useCallback(() => {
     const scroller = scrollRef.current;
@@ -569,12 +671,12 @@ export default function Chat({ clientId, as, heading }: ChatProps) {
           }}
           className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 w-full max-w-3xl mx-auto"
         >
-          <div ref={contentRef} className="min-h-full flex flex-col justify-end space-y-1">
-            {loading ? (
+          <div ref={contentRef} className="min-h-full flex flex-col justify-end">
+            {loading && messages.length === 0 ? (
               <div className="flex-1 flex items-center justify-center text-muted-foreground">
                 <Loader2 className="h-5 w-5 animate-spin" />
               </div>
-            ) : loadError ? (
+            ) : loadError && messages.length === 0 ? (
               <p className="flex-1 flex items-center justify-center text-sm text-destructive">
                 {loadError}
               </p>
@@ -588,7 +690,7 @@ export default function Chat({ clientId, as, heading }: ChatProps) {
                 </p>
               </div>
             ) : (
-              <MessageList messages={messages} as={as} />
+              <MessageList messages={messages} as={as} onRetry={handleRetry} />
             )}
           </div>
         </div>
@@ -608,7 +710,7 @@ export default function Chat({ clientId, as, heading }: ChatProps) {
       {/* Keyed by conversation: the admin screen keeps this component mounted
           while switching clients, and one client's draft must not follow you
           into another's thread. */}
-      <Composer key={clientId} clientId={clientId} as={as} onSent={handleSent} />
+      <Composer key={clientId} clientId={clientId} as={as} onSend={handleSend} />
     </div>
   );
 }

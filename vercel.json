@@ -12,6 +12,12 @@
       "dest": "/portal.html"
     },
     { "src": "/", "dest": "/_home.html" },
+    {
+      "src": "/privacy/?",
+      "missing": [{ "type": "host", "value": "portal.myve.media" }],
+      "status": 301,
+      "headers": { "Location": "/zasady-ochrany-osobnich-udaju" }
+    },
     { "handle": "filesystem" },
     {
       "src": "/(.*)",
