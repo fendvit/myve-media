@@ -10,6 +10,7 @@ const COLS: { title: string; links: { label: string; to?: string; href?: string 
     { label: "E-maily a automatizace", to: "/emailing-a-automatizace" },
     { label: "Aplikace na míru", to: "/aplikace-na-miru" },
     { label: "Tvorba webů Jaroměř", to: "/tvorba-webu-jaromer" },
+    { label: "AI kontrola webu zdarma", to: "/ai-kontrola-webu" },
   ] },
   { title: "MYVE", links: [
     { label: "Projekty", to: "/projekty" },

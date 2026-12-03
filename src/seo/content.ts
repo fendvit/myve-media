@@ -168,6 +168,7 @@ export const SERVICES: ServicePageData[] = [
           "Technický základ pro Google od prvního dne: rychlé načítání, správné nadpisy, titulek a popis každé stránky, mapa webu a strukturovaná data o firmě.",
           "Formuláře napojené na e-mail a vaše nástroje, aby se žádná poptávka neztratila v cizí schránce.",
           "Web postavený nejdřív pro mobil a testovaný na tabletu i počítači.",
+          "Web čitelný i pro AI asistenty, jako jsou ChatGPT, Perplexity nebo Google AI: obsah přímo v HTML, strukturovaná data, soubor llms.txt a otevřený přístup pro jejich roboty. Jak je na tom váš současný web, ukáže zdarma naše AI kontrola webu.",
           "Pomoc s texty a strukturou — stačí říct, co děláte a pro koho.",
         ],
       },
@@ -193,8 +194,9 @@ export const SERVICES: ServicePageData[] = [
       { q: "Postaráte se i o doménu, hosting a správu?", a: "Ano. Doménu, hosting, zabezpečení i údržbu pokrývá měsíční paušál, takže nemusíte nic řešit sami." },
       { q: "Bude můj web vidět na Googlu?", a: "Každý web stavíme tak, aby mu Google rozuměl: rychlé načítání, správné nadpisy, titulky a popisy stránek, mapa webu a strukturovaná data. Konkrétní pořadí ve výsledcích vám poctivě nikdo zaručit nemůže, ale základ, bez kterého to nejde, dostanete vždy." },
       { q: "Musím mít připravené texty a fotky?", a: "Nemusíte. Stačí říct, co děláte a pro koho — s texty i strukturou pomůžeme." },
+      { q: "Najdou můj web ChatGPT a další AI asistenti?", a: "Každý web stavíme tak, aby ho AI asistenti dokázali přečíst a správně pochopit: text je přímo v HTML, firma a služby jsou popsané ve strukturovaných datech a web má soubor llms.txt. Jak je na tom váš současný web, zjistíte zdarma za pár sekund na stránce AI kontrola webu (myve.media/ai-kontrola-webu)." },
     ],
-    related: { label: "Co dalšího pro vás postavíme: všechny služby", path: "/sluzby" },
+    related: { label: "Zjistěte zdarma, jak váš web vidí umělá inteligence: AI kontrola webu", path: "/ai-kontrola-webu" },
   },
   {
     slug: "emailing-a-automatizace",
@@ -437,8 +439,12 @@ export function businessLd() {
     address: { "@type": "PostalAddress", streetAddress: BUSINESS.street, addressLocality: BUSINESS.locality,
                postalCode: BUSINESS.postalCode, addressRegion: BUSINESS.region, addressCountry: "CZ" },
     areaServed: [...AREA.map((name) => ({ "@type": "City", name })), { "@type": "Country", name: "Česko" }],
-    knowsAbout: ["tvorba webových stránek", "webové aplikace", "mobilní aplikace", "software na míru", "automatizace procesů", "SEO"],
+    knowsAbout: ["tvorba webových stránek", "webové aplikace", "mobilní aplikace", "software na míru", "automatizace procesů", "SEO",
+                 "optimalizace webu pro AI vyhledávání (GEO)", "llms.txt", "strukturovaná data schema.org"],
     sameAs: BUSINESS.sameAs,
+    makesOffer: [{ "@type": "Offer", price: "0", priceCurrency: "CZK", url: `${SITE}/ai-kontrola-webu`,
+      itemOffered: { "@type": "Service", name: "AI kontrola webu zdarma",
+        description: "Bezplatný test, jak dobře web přečtou a citují ChatGPT, Perplexity a Google AI: skóre 0–100 a konkrétní kroky k opravě." } }],
   };
 }
 
@@ -484,3 +490,6 @@ export const AI_CHECK = {
     { q: "Co když mi kontrola ukáže nízké skóre?", a: "Většinu nedostatků lze opravit během několika dní, často bez nového webu. U každé položky najdete, co přesně upravit. Pokud chcete, projdeme výsledek s vámi a úpravy provedeme." },
   ],
 };
+
+// one sentence about the tool, used by the homepage / services teaser, the static HTML and llms.txt
+export const AI_TEASER = "Bezplatný test ukáže za pár sekund, jak dobře váš web přečtou a citují ChatGPT, Perplexity a Google AI. Dostanete skóre 0–100 a konkrétní kroky, co opravit.";

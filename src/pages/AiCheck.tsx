@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowRight, Check, ChevronDown, X, Loader2, Mail } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -192,14 +192,26 @@ const AiCheck = () => {
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
 
-  const run = async (e: FormEvent) => {
+  const [params] = useSearchParams();
+  const started = useRef(false);
+  useEffect(() => {
+    const q = params.get("url");
+    if (q && !started.current) { started.current = true; setUrl(q); void check(q); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const run = (e: FormEvent) => {
     e.preventDefault();
-    if (!url.trim()) { setError("Zadejte prosím adresu webu."); return; }
+    void check(url);
+  };
+
+  const check = async (target: string) => {
+    if (!target.trim()) { setError("Zadejte prosím adresu webu."); return; }
     setError(""); setResult(null); setBusy(true); setStep(0);
     const timer = window.setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 1600);
     try {
       const res = await fetch("/api/ai-check", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "check", url: url.trim() }) });
+        body: JSON.stringify({ action: "check", url: target.trim() }) });
       const data = await res.json().catch(() => ({ error: "Kontrola se nepovedla. Zkuste to prosím znovu." }));
       if (!res.ok || data.error) throw new Error(data.error || "Kontrola se nepovedla. Zkuste to prosím znovu.");
       setResult(data as Result);

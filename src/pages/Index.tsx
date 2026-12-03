@@ -13,6 +13,7 @@ import FinaleSection from "@/components/FinaleSection";
 import Footer from "@/components/Footer";
 import Seo from "@/components/Seo";
 import ServicesLinks from "@/components/ServicesLinks";
+import AiCheckTeaser from "@/components/AiCheckTeaser";
 import { PAGES } from "@/seo/content";
 
 const Index = () => {
@@ -41,6 +42,7 @@ const Index = () => {
         <StatsStrip />
         <PillarsSection />
         <ServicesLinks />
+        <AiCheckTeaser source="home" />
         <PortalSection />
         <FinaleSection />
       </main>
