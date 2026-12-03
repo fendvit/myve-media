@@ -162,7 +162,7 @@ ${HOW_STEPS.map((s) => `<section><h2>${esc(s.number)} ${esc(s.title)}</h2><p>${e
             offers: { "@type": "Offer", price: "0", priceCurrency: "CZK" }, provider: { "@type": "Organization", name: BUSINESS.name, url: SITE } },
           { "@context": "https://schema.org", "@type": "FAQPage",
             mainEntity: AI_CHECK.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }],
-    body: `<main><p>${esc(AI_CHECK.eyebrow)}</p><h1>${esc(AI_CHECK.h1)}</h1><p>${esc(AI_CHECK.lead)}</p>
+    body: `<main><h1>${esc(AI_CHECK.h1)}</h1><p>${esc(AI_CHECK.lead)}</p>
 <section><h2>Co kontrolujeme</h2><ul>${AI_CHECK.areas.map((a) => `<li><strong>${esc(a.title)} (${a.max} bodů)</strong> — ${esc(a.text)}</li>`).join("")}</ul></section>
 <section><h2>Časté otázky</h2>${AI_CHECK.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")}</section>
 <p><a href="/sluzby">Služby MYVE</a> · <a href="/tvorba-webu">Tvorba webů</a></p></main>` });

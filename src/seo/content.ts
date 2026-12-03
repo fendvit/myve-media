@@ -464,7 +464,6 @@ export const AI_CHECK = {
   path: "/ai-kontrola-webu",
   title: "AI kontrola webu zdarma — vidí váš web ChatGPT a Google AI? | MYVE",
   description: "Zjistěte zdarma za 20 sekund, jak dobře váš web přečtou a citují ChatGPT, Perplexity a Google AI. Skóre 0–100, rozpad do 8 oblastí a konkrétní kroky, co opravit.",
-  eyebrow: "Nástroj zdarma",
   h1: "Vidí váš web umělá inteligence?",
   lead: "Stále více zákazníků se místo vyhledávání ptá ChatGPT, Perplexity nebo Google AI. Zadejte adresu svého webu a zjistěte, jak dobře ho tito asistenti přečtou, pochopí a doporučí. Výsledek uvidíte hned a bez registrace.",
   areas: [

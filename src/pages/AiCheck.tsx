@@ -221,8 +221,6 @@ const AiCheck = () => {
       <main>
         <section className="relative pt-32 pb-12 lg:pt-44 lg:pb-16 overflow-hidden">
           <div className="container mx-auto px-6 lg:px-12 max-w-4xl">
-            <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
-              className="text-primary font-display font-medium text-xs tracking-[0.35em] uppercase mb-4">{AI_CHECK.eyebrow}</motion.p>
             <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}
               className="display-type text-foreground text-[clamp(2.2rem,6vw,5rem)] leading-[0.95] normal-case">{AI_CHECK.h1}</motion.h1>
             <motion.p initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}
