@@ -192,7 +192,7 @@ export default async function handler(req: Request): Promise<Response> {
     await sendEmail(apiKey, { from, to: [to], reply_to: email, subject: `Nový lead z AI kontroly: ${r.url} (${r.score}/100)`,
       html: `<div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:1.6"><p><strong>${esc(name || email)}</strong> si nechal(a) poslat výsledek AI kontroly.</p>
 <p>Web: <a href="${esc(r.url)}">${esc(r.url)}</a><br/>E-mail: ${esc(email)}<br/>Skóre: <strong>${r.score}/100</strong> (${esc(r.grade)})</p>
-<p>Největší mezery: ${r.fixes.slice(0, 3).map((x) => esc(x.area)).join(", ") || "žádné"}</p></div>` });
+<p>Největší mezery: ${[...new Set(r.fixes.map((x) => x.area))].slice(0, 3).map(esc).join(", ") || "žádné"}</p></div>` });
   } catch (e) { console.error("ai-check notify failed", e); }
   await storeLead({ email, name: name || null, url: r.url, score: r.score, result: r });
   return json({ ok: true });
