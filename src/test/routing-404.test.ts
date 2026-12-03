@@ -30,6 +30,23 @@ const prerendered = new Set<string>([
   ...(prerender.includes("file: `blog/${") ? ["/blog/x"] : []),
 ]);
 
+describe("store-listing links", () => {
+  // Google Play and the App Store list https://myve.media/privacy as the app's privacy
+  // policy. Since the real-404 change it answered 404, which a store review reads as
+  // "no privacy policy" (found by the store check, 2026-12-03).
+  it("/privacy redirects to the privacy policy page", () => {
+    // the first rule that answers /privacy (the headers rule only adds headers and continues)
+    const rule = vercel.routes.find(
+      (r) => r.src && !(r as { continue?: boolean }).continue && new RegExp(`^${r.src}$`).test("/privacy"),
+    ) as
+      | { status?: number; headers?: Record<string, string>; handle?: string }
+      | undefined;
+    expect(rule?.status).toBe(301);
+    expect(rule?.headers?.Location).toBe("/zasady-ochrany-osobnich-udaju");
+    expect(app).toContain('path="/zasady-ochrany-osobnich-udaju"');
+  });
+});
+
 describe("404 routing", () => {
   it("unknown URLs get status 404", () => {
     expect(statusFor("/neexistuje")).toBe(404);
