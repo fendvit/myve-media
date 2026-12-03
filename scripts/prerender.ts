@@ -17,7 +17,7 @@
 // shell exactly as before, and the next deploy adds it.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "fs";
 import { dirname, resolve } from "path";
-import { AREA, BUSINESS, HOW_AFTER, HOW_STEPS, LEGAL, OFFER, OG_IMAGE, PAGES, SERVICES, SITE, breadcrumbLd, businessLd, serviceLd } from "../src/seo/content";
+import { AI_CHECK, AREA, BUSINESS, HOW_AFTER, HOW_STEPS, LEGAL, OFFER, OG_IMAGE, PAGES, SERVICES, SITE, breadcrumbLd, businessLd, serviceLd } from "../src/seo/content";
 import { BLOG_META, czDate, parts, postLd, sortPosts, type BlogPost } from "../src/blog/types";
 
 const DIST = resolve("dist");
@@ -154,6 +154,18 @@ ${HOW_STEPS.map((s) => `<section><h2>${esc(s.number)} ${esc(s.title)}</h2><p>${e
       `<section${x.id ? ` id="${x.id}"` : ""}><h2>${esc(x.h2)}</h2>${x.text.map((t) => `<p>${esc(t)}</p>`).join("")}</section>`).join("")}</main>` });
 
   for (const s of SERVICES) pages.push(servicePage(s, byslug));
+
+  pages.push({ file: "ai-kontrola-webu/index.html", path: AI_CHECK.path, title: AI_CHECK.title, description: AI_CHECK.description,
+    lds: [breadcrumbLd([{ name: "MYVE", path: "/" }, { name: "AI kontrola webu", path: AI_CHECK.path }]),
+          { "@context": "https://schema.org", "@type": "WebApplication", name: "AI kontrola webu", url: `${SITE}${AI_CHECK.path}`,
+            applicationCategory: "BusinessApplication", operatingSystem: "Web", inLanguage: "cs",
+            offers: { "@type": "Offer", price: "0", priceCurrency: "CZK" }, provider: { "@type": "Organization", name: BUSINESS.name, url: SITE } },
+          { "@context": "https://schema.org", "@type": "FAQPage",
+            mainEntity: AI_CHECK.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) }],
+    body: `<main><h1>${esc(AI_CHECK.h1)}</h1><p>${esc(AI_CHECK.lead)}</p>
+<section><h2>Co kontrolujeme</h2><ul>${AI_CHECK.areas.map((a) => `<li><strong>${esc(a.title)} (${a.max} bodů)</strong> — ${esc(a.text)}</li>`).join("")}</ul></section>
+<section><h2>Časté otázky</h2>${AI_CHECK.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")}</section>
+<p><a href="/sluzby">Služby MYVE</a> · <a href="/tvorba-webu">Tvorba webů</a></p></main>` });
 
   for (const p of list) {
     const path = `/projekty/${p.slug}`;

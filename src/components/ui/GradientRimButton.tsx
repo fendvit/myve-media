@@ -9,6 +9,8 @@ interface GradientRimButtonProps extends React.HTMLAttributes<HTMLElement> {
   to?: string;
   target?: string;
   rel?: string;
+  type?: "button" | "submit" | "reset";
+  disabled?: boolean;
   variant?: Variant;
   size?: "md" | "lg";
   rimSpeedSec?: number;
@@ -44,7 +46,7 @@ const GradientRimButton = React.forwardRef<HTMLElement, GradientRimButtonProps>(
       size === "lg" ? "px-8 py-4 text-base" : "px-6 py-3 text-sm";
 
     const innerBase = cn(
-      "relative z-10 inline-flex items-center justify-center gap-3 rounded-full font-display font-semibold transition-transform duration-300 group-hover:scale-[1.02] active:scale-[0.98] w-full h-full",
+      "relative z-10 inline-flex items-center justify-center gap-3 rounded-full font-display font-semibold transition-transform duration-300 group-hover:scale-[1.02] active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none w-full h-full",
       padding,
       variant === "filled"
         ? "text-primary-foreground"

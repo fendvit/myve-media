@@ -457,3 +457,30 @@ export function breadcrumbLd(items: { name: string; path: string }[]) {
   return { "@context": "https://schema.org", "@type": "BreadcrumbList",
            itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: `${SITE}${it.path}` })) };
 }
+
+// ------------------------------------------------------------------ AI kontrola webu (/ai-kontrola-webu)
+// Shared by src/pages/AiCheck.tsx and the static HTML from scripts/prerender.ts. Formal company tone (rule 12).
+export const AI_CHECK = {
+  path: "/ai-kontrola-webu",
+  title: "AI kontrola webu zdarma — vidí váš web ChatGPT a Google AI? | MYVE",
+  description: "Zjistěte zdarma za 20 sekund, jak dobře váš web přečtou a citují ChatGPT, Perplexity a Google AI. Skóre 0–100, rozpad do 8 oblastí a konkrétní kroky, co opravit.",
+  h1: "Vidí váš web umělá inteligence?",
+  lead: "Stále více zákazníků se místo vyhledávání ptá ChatGPT, Perplexity nebo Google AI. Zadejte adresu svého webu a zjistěte, jak dobře ho tito asistenti přečtou, pochopí a doporučí. Výsledek uvidíte hned a bez registrace.",
+  areas: [
+    { title: "Přístup AI robotů", max: 20, text: "Zda soubor robots.txt pouští roboty ChatGPT, Perplexity, Claude, Gemini, Googlu a Bingu a zda stránka není skrytá značkou noindex." },
+    { title: "Text čitelný bez JavaScriptu", max: 20, text: "Kolik textu je přímo v HTML. Většina AI robotů JavaScript nespouští, takže web, který se skládá až v prohlížeči, pro ně bývá prázdný." },
+    { title: "Strukturovaná data", max: 15, text: "Zda web popisuje firmu, služby a časté otázky ve strukturovaných datech schema.org, která AI čte bez dohadů." },
+    { title: "Titulek, popis a nadpisy", max: 15, text: "Titulek stránky, meta popis, jeden hlavní nadpis, podnadpisy, jazyk stránky a kanonická adresa." },
+    { title: "Odpovědní obsah a FAQ", max: 10, text: "Otázky s krátkými odpověďmi, seznamy a kontakt v textu. Z takových úseků AI skládá své odpovědi." },
+    { title: "Sitemap", max: 7, text: "Zda existuje sitemap.xml a zda je uvedená v robots.txt, aby roboti našli všechny stránky." },
+    { title: "Soubor llms.txt", max: 5, text: "Nový standard: stručná mapa webu určená přímo pro jazykové modely." },
+    { title: "Rychlost a dostupnost", max: 8, text: "HTTPS, rychlost odpovědi serveru a velikost stránky." },
+  ],
+  faq: [
+    { q: "Co je AI kontrola webu?", a: "Je to bezplatný test, který projde úvodní stránku vašeho webu a soubory robots.txt, sitemap.xml a llms.txt stejně, jako to dělají roboti AI asistentů. Výsledkem je skóre 0–100 a seznam konkrétních úprav seřazený podle toho, kolik bodů přinesou." },
+    { q: "Proč by měl být web připravený pro AI?", a: "Lidé se stále častěji ptají ChatGPT, Perplexity nebo Google AI, kde nakoupit, koho objednat nebo co si vybrat. Asistent doporučí jen firmu, jejíž web dokáže přečíst a pochopit. Web, který je pro AI neviditelný, v těchto odpovědích chybí." },
+    { q: "Je kontrola zdarma a co se děje s mými údaji?", a: "Kontrola je zdarma a bez registrace. Adresu webu neukládáme. E-mail zadáváte jen tehdy, když si chcete výsledek s postupem nechat poslat, a použijeme ho pouze k odeslání výsledku a k jedné navazující zprávě od MYVE." },
+    { q: "Znamená vysoké skóre, že mě AI bude doporučovat?", a: "Vysoké skóre znamená, že AI může váš web bez potíží přečíst a správně pochopit. Zda vás doporučí, dále závisí na obsahu, recenzích a zmínkách o vaší firmě na jiných webech. Bez technického základu ale ostatní práce ztrácí účinek." },
+    { q: "Co když mi kontrola ukáže nízké skóre?", a: "Většinu nedostatků lze opravit během několika dní, často bez nového webu. U každé položky najdete, co přesně upravit. Pokud chcete, projdeme výsledek s vámi a úpravy provedeme." },
+  ],
+};
