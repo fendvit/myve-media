@@ -22,6 +22,8 @@ export const FUNNEL_EVENTS = {
   contactSubmit: "contact_submit",
   contactSuccess: "contact_success",
   contactFollowUp: "contact_followup",
+  aiCheckRun: "ai_check_run",
+  aiCheckReport: "ai_check_report",
 } as const;
 
 export function track(name: string, data?: EventProps) {
@@ -35,7 +37,7 @@ export function track(name: string, data?: EventProps) {
     // The same event to the first-party platform. A finished contact form is also the
     // "lead" conversion there, which ties it to the reel or tracked link that brought the visit.
     window.vf?.(name, data);
-    if (name === FUNNEL_EVENTS.contactSuccess) window.vf?.("lead", data);
+    if (name === FUNNEL_EVENTS.contactSuccess || name === FUNNEL_EVENTS.aiCheckReport) window.vf?.("lead", data);
   } catch {
     // same rule
   }
