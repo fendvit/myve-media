@@ -54,8 +54,12 @@ async function projects(): Promise<Project[]> {
 const NAV = `<nav aria-label="Hlavní navigace"><a href="/">MYVE</a> · <a href="/sluzby">Služby</a> · <a href="/tvorba-webu">Tvorba webů</a> · <a href="/emailing-a-automatizace">E-maily a automatizace</a> · <a href="/aplikace-na-miru">Aplikace na míru</a> · <a href="/projekty">Projekty</a> · <a href="/jak-to-delame">Jak to děláme</a> · <a href="/ai-kontrola-webu">AI kontrola webu zdarma</a> · <a href="/blog">Blog</a></nav>`;
 const FOOT = `<footer><p><strong>${esc(BUSINESS.name)}</strong> · ${esc(BUSINESS.street)}, ${esc(BUSINESS.postalCode)} ${esc(BUSINESS.locality)} · <a href="tel:${BUSINESS.phone}">${esc(BUSINESS.phoneDisplay)}</a> · <a href="mailto:${BUSINESS.email}">${esc(BUSINESS.email)}</a> · IČO ${BUSINESS.ico}</p>
 <p>Weby a aplikace pro firmy z oblasti: ${AREA.map(esc).join(", ")}.</p><p><a href="/zasady-ochrany-osobnich-udaju">Ochrana osobních údajů</a> · <a href="/pravni-informace">Právní informace</a> · <a href="/tvorba-webu-jaromer">Tvorba webů Jaroměř</a></p></footer>`;
-// visible for the moment before the app takes over (and for anyone without JavaScript)
-const STYLE = `<style>.seo-static{max-width:860px;margin:0 auto;padding:96px 24px 48px;font:16px/1.6 system-ui,sans-serif;color:#e8e6e3}.seo-static a{color:#ff5d42}.seo-static h1{font-size:2.4rem;line-height:1.1}.seo-static nav,.seo-static footer{font-size:14px;opacity:.8;margin:24px 0}</style>`;
+// The page's real text stays in the HTML for crawlers and AI readers, but it is not painted.
+// Until 2026-12-03 it showed as plain unstyled text for the moment before the app took over, and
+// Vít saw it flash on every refresh („looks like a text for some AI“). Now that moment is only the
+// site's dark background (#09090b = --background). Without JavaScript the text still shows (<noscript>).
+const SEO_STATIC_STYLE = `<style>html,body{background:#09090b}.seo-static{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}</style><noscript><style>.seo-static{position:static;width:auto;height:auto;margin:0 auto;overflow:visible;clip:auto;white-space:normal;max-width:860px;padding:96px 24px 48px;font:16px/1.6 system-ui,sans-serif;color:#e8e6e3}.seo-static a{color:#ff5d42}.seo-static h1{font-size:2.4rem;line-height:1.1}.seo-static nav,.seo-static footer{font-size:14px;opacity:.8;margin:24px 0}</style></noscript>`;
+const STYLE = SEO_STATIC_STYLE;
 
 interface Page { file: string; path: string; title: string; description: string; image?: string; type?: string; lds: object[]; body: string }
 

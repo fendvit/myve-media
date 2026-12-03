@@ -213,7 +213,8 @@
   font-weight: 900;
   font-stretch: 115%;
   letter-spacing: -0.03em;
-  line-height: 0.92;
+  /* 1.04, not 0.92: Czech accents on capitals touched the line above (2026-12-03) */
+  line-height: 1.04;
   text-transform: uppercase;
 }
 
@@ -432,3 +433,23 @@
 :root[data-portal-keyboard="open"] .portal-tabbar {
   display: none;
 }
+
+/* ── The change between pages: „zajetí“ (src/lib/pageTransition.ts) ─────────────────────────
+   The old page recedes upwards, shrinks and darkens; the new one slides up over it as a sheet
+   with rounded top corners. Back: the sheet goes down and the page underneath comes forward.
+   The navbar and the scroll bar stand still. Only transforms and a filter on the browser's
+   snapshots, so the compositor runs it smoothly. Same timing as the Blaze site (0.5 s). */
+@media (prefers-reduced-motion: no-preference) {
+  .vt-nav { view-transition-name: site-nav; }
+  .vt-progress { view-transition-name: site-progress; }
+  ::view-transition-group(*) { animation-duration: 0.5s; animation-timing-function: cubic-bezier(.65, 0, .35, 1); }
+  ::view-transition-old(root) { animation: vt-recede 0.5s cubic-bezier(.65, 0, .35, 1) both; transform-origin: 50% 0; }
+  ::view-transition-new(root) { animation: vt-sheet 0.5s cubic-bezier(.65, 0, .35, 1) both; }
+  html[data-vt-back]::view-transition-old(root) { z-index: 1; animation: vt-sheet-away 0.5s cubic-bezier(.65, 0, .35, 1) both; }
+  html[data-vt-back]::view-transition-new(root) { animation: vt-recede-back 0.5s cubic-bezier(.65, 0, .35, 1) both; transform-origin: 50% 0; }
+}
+::view-transition { background: hsl(var(--background)); }
+@keyframes vt-recede { to { transform: translateY(-14vh) scale(.94); filter: brightness(.3); } }
+@keyframes vt-sheet { from { transform: translateY(100vh); border-radius: 28px 28px 0 0; } }
+@keyframes vt-sheet-away { to { transform: translateY(100vh); border-radius: 28px 28px 0 0; } }
+@keyframes vt-recede-back { from { transform: translateY(-14vh) scale(.94); filter: brightness(.3); } }

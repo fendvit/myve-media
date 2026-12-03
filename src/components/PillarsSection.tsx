@@ -90,7 +90,9 @@ const PillarBlock = ({
           />
         )}
       </div>
-      <h3 className="display-type text-foreground text-[clamp(2.4rem,6.2vw,6rem)] leading-[0.95] mt-3">
+      {/* Sized so the longest title, AUTOMATIZACE (12 letters, ~0.8 em each), fits its column:
+          302 px on a phone, min(44rem, 46vw) on desktop. Until 2026-12-03 it ran off the screen. */}
+      <h3 className="display-type text-foreground text-[clamp(1.3rem,7.4vw,2.6rem)] md:text-[clamp(2rem,4.4vw,4.4rem)] leading-[1.04] mt-3">
         {pillar.title}
       </h3>
       <p className="text-foreground font-body text-[clamp(1.05rem,2.1vw,1.6rem)] mt-5">
