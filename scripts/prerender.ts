@@ -17,7 +17,7 @@
 // shell exactly as before, and the next deploy adds it.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "fs";
 import { dirname, resolve } from "path";
-import { AI_CHECK, AREA, BUSINESS, HOW_AFTER, HOW_STEPS, LEGAL, OFFER, OG_IMAGE, PAGES, SERVICES, SITE, breadcrumbLd, businessLd, serviceLd } from "../src/seo/content";
+import { AI_CHECK, AI_TEASER, AREA, BUSINESS, HOW_AFTER, HOW_STEPS, LEGAL, OFFER, OG_IMAGE, PAGES, SERVICES, SITE, breadcrumbLd, businessLd, serviceLd } from "../src/seo/content";
 import { BLOG_META, czDate, parts, postLd, sortPosts, type BlogPost } from "../src/blog/types";
 
 const DIST = resolve("dist");
@@ -51,7 +51,7 @@ async function projects(): Promise<Project[]> {
 }
 
 // ------------------------------------------------------------------ the shared frame
-const NAV = `<nav aria-label="Hlavní navigace"><a href="/">MYVE</a> · <a href="/sluzby">Služby</a> · <a href="/tvorba-webu">Tvorba webů</a> · <a href="/emailing-a-automatizace">E-maily a automatizace</a> · <a href="/aplikace-na-miru">Aplikace na míru</a> · <a href="/projekty">Projekty</a> · <a href="/jak-to-delame">Jak to děláme</a> · <a href="/blog">Blog</a></nav>`;
+const NAV = `<nav aria-label="Hlavní navigace"><a href="/">MYVE</a> · <a href="/sluzby">Služby</a> · <a href="/tvorba-webu">Tvorba webů</a> · <a href="/emailing-a-automatizace">E-maily a automatizace</a> · <a href="/aplikace-na-miru">Aplikace na míru</a> · <a href="/projekty">Projekty</a> · <a href="/jak-to-delame">Jak to děláme</a> · <a href="/ai-kontrola-webu">AI kontrola webu zdarma</a> · <a href="/blog">Blog</a></nav>`;
 const FOOT = `<footer><p><strong>${esc(BUSINESS.name)}</strong> · ${esc(BUSINESS.street)}, ${esc(BUSINESS.postalCode)} ${esc(BUSINESS.locality)} · <a href="tel:${BUSINESS.phone}">${esc(BUSINESS.phoneDisplay)}</a> · <a href="mailto:${BUSINESS.email}">${esc(BUSINESS.email)}</a> · IČO ${BUSINESS.ico}</p>
 <p>Weby a aplikace pro firmy z oblasti: ${AREA.map(esc).join(", ")}.</p><p><a href="/zasady-ochrany-osobnich-udaju">Ochrana osobních údajů</a> · <a href="/pravni-informace">Právní informace</a> · <a href="/tvorba-webu-jaromer">Tvorba webů Jaroměř</a></p></footer>`;
 // visible for the moment before the app takes over (and for anyone without JavaScript)
@@ -123,6 +123,7 @@ async function main() {
 <h2>Klientská aplikace MYVE Portál</h2><p>${esc(OFFER.bonuses[0].text)}</p>
 <h2>V číslech</h2><ul><li>7+ projektů spuštěných pro české firmy</li><li>14 dní od zadání ke spuštění webu</li><li>2 obchody s aplikacemi — vydáváme na Google Play i do App Storu</li><li>1 pracovní den — déle na naši odpověď nečekáte</li></ul>
 ${projLinks ? `<h2>Naše práce</h2><ul>${projLinks}</ul>` : ""}
+<h2>AI kontrola webu zdarma</h2><p>${esc(AI_TEASER)} <a href="/ai-kontrola-webu">Zkontrolovat web zdarma</a></p>
 <p><a href="/jak-to-delame">Jak to děláme</a> · <a href="/projekty">Všechny projekty</a></p></main>` });
 
   pages.push({ file: "projekty/index.html", path: "/projekty", ...PAGES.projects,
@@ -147,6 +148,7 @@ ${HOW_STEPS.map((s) => `<section><h2>${esc(s.number)} ${esc(s.title)}</h2><p>${e
 <section><h2>Tři pilíře</h2><ol>${OFFER.pillars.map((p) => `<li><a href="${p.path}">${esc(p.title)}</a> — ${esc(p.text)}</li>`).join("")}</ol></section>
 <section><h2>A navíc ke každé spolupráci</h2><ul>${OFFER.bonuses.map((b) => `<li><strong>${esc(b.title)}</strong> — ${esc(b.text)}</li>`).join("")}</ul></section>
 <section><h2>Co od nás můžete čekat</h2><dl>${OFFER.dials.map((d) => `<dt>${esc(d.k)}</dt><dd>${esc(d.v)}</dd>`).join("")}</dl></section>
+<section><h2>AI kontrola webu zdarma</h2><p>${esc(AI_TEASER)} <a href="/ai-kontrola-webu">Zkontrolovat web zdarma</a></p></section>
 <section><h2>Co když…</h2>${OFFER.risks.map((r) => `<h3>${esc(r.q)}</h3><p>${esc(r.a)}</p>`).join("")}</section></main>` });
 
   pages.push({ file: "pravni-informace/index.html", path: "/pravni-informace", ...PAGES.legal, lds: [],
@@ -227,6 +229,10 @@ ${HOW_STEPS.map((s) => `<section><h2>${esc(s.number)} ${esc(s.title)}</h2><p>${e
 > ${PAGES.home.description}
 
 Studio MYVE (Making You Visible Everywhere) vede Vít Fendrych. Sídlo: ${BUSINESS.street}, ${BUSINESS.postalCode} ${BUSINESS.locality}, ${BUSINESS.region}. IČO ${BUSINESS.ico}. Telefon ${BUSINESS.phoneDisplay}, e-mail ${BUSINESS.email}. Weby a aplikace pro firmy z oblasti: ${AREA.join(", ")}.
+
+## Nástroj zdarma
+
+- [AI kontrola webu](${SITE}${AI_CHECK.path}): ${AI_TEASER} Studio MYVE nabízí tuto kontrolu zdarma a bez registrace a nalezené nedostatky na přání opraví (optimalizace webu pro AI vyhledávání, GEO).
 
 ## Stránky
 

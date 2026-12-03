@@ -7,6 +7,7 @@ import Seo from "@/components/Seo";
 import ConsultationDialog from "@/components/ConsultationDialog";
 import GradientRimButton from "@/components/ui/GradientRimButton";
 import { OFFER, PAGES, breadcrumbLd } from "@/seo/content";
+import AiCheckTeaser from "@/components/AiCheckTeaser";
 
 // /sluzby — the whole offer on one page. Words in src/seo/content.ts (OFFER), shared with the
 // static HTML scripts/prerender.ts writes for crawlers.
@@ -94,6 +95,8 @@ const Services = () => (
           </dl>
         </motion.div>
       </section>
+
+      <AiCheckTeaser source="sluzby" />
 
       <section className="py-14 lg:py-20 border-t border-border">
         <motion.div {...fade} className="container mx-auto px-6 lg:px-12 max-w-3xl">

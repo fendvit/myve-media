@@ -12,6 +12,7 @@ const allNavLinks: { label: string; href: string; type?: "route" }[] = [
   { label: "Automatizace", href: "/automatizace-pro-firmy", type: "route" },
   { label: "Projekty", href: "/projekty", type: "route" },
   { label: "Jak to děláme", href: "/jak-to-delame", type: "route" },
+  { label: "AI kontrola webu", href: "/ai-kontrola-webu", type: "route" },
   { label: "Reference", href: "#references" },
   { label: "O nás", href: "#about" },
 ];

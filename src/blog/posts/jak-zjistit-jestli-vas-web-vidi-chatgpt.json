@@ -1,0 +1,78 @@
+{
+  "slug": "jak-zjistit-jestli-vas-web-vidi-chatgpt",
+  "title": "Jak zjistit, jestli váš web vidí ChatGPT a Google AI",
+  "seoTitle": "Vidí váš web ChatGPT a Google AI? Jak to zjistit | MYVE",
+  "description": "Jak poznat, jestli váš web přečtou ChatGPT, Perplexity a Google AI: robots.txt, text bez JavaScriptu, strukturovaná data a llms.txt. S kontrolou zdarma.",
+  "date": "2026-12-03",
+  "query": "jak zjistit jestli můj web vidí chatgpt",
+  "lead": "Nejrychleji to zjistíte bezplatným testem: zadáte adresu webu do [AI kontroly webu](/ai-kontrola-webu) a za pár sekund uvidíte skóre 0–100 a seznam toho, co opravit. Ručně můžete ověřit čtyři hlavní věci: zda soubor robots.txt nepouští pryč roboty AI asistentů, zda je text stránky přímo v HTML a ne až v JavaScriptu, zda web popisuje firmu ve strukturovaných datech a zda má soubor llms.txt.",
+  "sections": [
+    {
+      "h2": "Proč na tom záleží",
+      "text": [
+        "Lidé se stále častěji neptají vyhledávače, ale přímo asistentů, jako jsou ChatGPT, Perplexity nebo Google AI: kde nechat opravit auto, kterou autoškolu vybrat nebo kdo postaví firemní web. Asistent odpoví několika doporučeními a odkazy na zdroje.",
+        "Doporučit ale může jen firmu, jejíž web dokáže přečíst a pochopit. Web, který je pro AI roboty zavřený nebo prázdný, v takových odpovědích chybí, i když u něj samotného je všechno v pořádku. Této disciplíně se říká GEO (generative engine optimization), tedy optimalizace pro AI vyhledávání."
+      ]
+    },
+    {
+      "h2": "1. Pouští váš web AI roboty dovnitř?",
+      "text": [
+        "Každý AI asistent má svého robota, který čte weby. Nejznámější jsou GPTBot, OAI-SearchBot a ChatGPT-User od OpenAI, PerplexityBot, ClaudeBot a Claude-SearchBot od Anthropicu, Google-Extended pro Gemini a samozřejmě Googlebot a Bingbot.",
+        "Otevřete si adresu vasweb.cz/robots.txt. Pokud v souboru najdete u některého z těchto robotů řádek Disallow: /, máte pro něj web zavřený. Často to bývá pozůstatek starého nastavení nebo výchozí volba některých hostingů a pluginů. Zkontrolujte také, že stránka nemá v hlavičce značku noindex, která ji skryje vyhledávačům i AI."
+      ]
+    },
+    {
+      "h2": "2. Je text stránky přímo v HTML?",
+      "text": [
+        "Většina AI robotů nespouští JavaScript. Pokud se váš web skládá až v prohlížeči, což je běžné u webů postavených v Reactu nebo jiných moderních nástrojích bez předgenerování, robot uvidí jen prázdnou stránku.",
+        "Jednoduchý test: v prohlížeči klikněte pravým tlačítkem a zvolte Zobrazit zdrojový kód stránky. Pokud tam najdete své nadpisy a texty, je to v pořádku. Pokud vidíte hlavně skripty a prázdný blok, potřebuje web předgenerování (prerender) nebo vykreslení na serveru. Takto stavíme i naše weby: každá stránka má svůj text v HTML, ještě než se spustí jakýkoli skript."
+      ]
+    },
+    {
+      "h2": "3. Popisuje web firmu strukturovanými daty?",
+      "text": [
+        "Strukturovaná data schema.org jsou krátký strojově čitelný popis firmy ukrytý v kódu stránky: název, adresa, telefon, otevírací doba, služby nebo časté otázky. AI z nich nemusí nic odhadovat.",
+        "Pro většinu firem jsou nejdůležitější tyto typy:"
+      ],
+      "bullets": [
+        "LocalBusiness nebo Organization: kdo jste a kde vás najít.",
+        "Service nebo Product: co nabízíte.",
+        "FAQPage: časté otázky s odpověďmi, které AI ráda cituje.",
+        "BreadcrumbList: jak do sebe stránky webu zapadají."
+      ]
+    },
+    {
+      "h2": "4. Má web soubor llms.txt a sitemap?",
+      "text": [
+        "Soubor llms.txt je nový standard: stručná mapa webu určená přímo pro jazykové modely. Obsahuje jednu dvě věty o firmě a seznam nejdůležitějších stránek s krátkým popisem. Leží na adrese vasweb.cz/llms.txt.",
+        "Sitemap.xml je starší, ale stále důležitý seznam všech stránek. Ideálně je její adresa uvedená i v souboru robots.txt, aby ji roboti našli sami."
+      ]
+    },
+    {
+      "h2": "5. Odpovídá obsah na otázky zákazníků?",
+      "text": [
+        "AI asistenti skládají své odpovědi z krátkých a jasných úseků textu. Nejlépe se citují stránky, které mají otázky v nadpisech a hned pod nimi přímou odpověď, seznamy služeb nebo ceníku a kontakt uvedený jako text.",
+        "Užitečné je proto mít na webu sekci Časté otázky se čtyřmi až osmi otázkami, které vám zákazníci opravdu kladou, a jasný titulek a popis každé stránky.",
+        "Pomůže i obyčejná konkrétnost. Místo obecné věty, že nabízíte kvalitní služby za dobré ceny, napište, co přesně děláte, pro koho, v jakém městě nebo regionu a jak probíhá objednávka. Právě takové věty asistent dokáže převzít do odpovědi a připojit k nim odkaz na váš web. Obecné formulace bez faktů naopak přeskočí, protože z nich nezjistí nic, co by mohl zákazníkovi doporučit."
+      ]
+    },
+    {
+      "h2": "Jak to zkontrolovat za 20 sekund",
+      "text": [
+        "Všechny body výše prověří naše [AI kontrola webu](/ai-kontrola-webu). Je zdarma a bez registrace: zadáte adresu, nástroj načte úvodní stránku i soubory robots.txt, sitemap.xml a llms.txt stejně jako AI roboti a vrátí skóre 0–100 v osmi oblastech. U každého nedostatku uvidíte, co přesně upravit a kolik bodů oprava přinese.",
+        "Pokud chcete nedostatky opravit, ale nemáte na to čas ani správce webu, můžeme to udělat za vás. Weby, které stavíme, jsou od začátku připravené pro vyhledávače i AI. Více najdete na stránce [Tvorba webů pro firmy](/tvorba-webu)."
+      ]
+    }
+  ],
+  "faq": [
+    { "q": "Je AI kontrola webu opravdu zdarma?", "a": "Ano. Kontrola je zdarma a bez registrace. E-mail zadáváte jen tehdy, když si chcete výsledek s postupem nechat poslat." },
+    { "q": "Musím kvůli AI předělat celý web?", "a": "Většinou ne. Povolení robotů, strukturovaná data, llms.txt nebo sekce častých otázek se dají doplnit do stávajícího webu. Nový web má smysl hlavně tehdy, když se stránka skládá až v JavaScriptu a předgenerování na ní nejde zavést." },
+    { "q": "Zaručí vysoké skóre, že mě ChatGPT doporučí?", "a": "Nezaručí. Vysoké skóre znamená, že AI může váš web bez potíží přečíst a pochopit. Zda vás doporučí, dále závisí na obsahu, recenzích a zmínkách o firmě na jiných webech." },
+    { "q": "Mám AI robotům web otevřít, nebo je raději blokovat?", "a": "Pokud chcete, aby vás AI asistenti doporučovali zákazníkům, roboty, kteří slouží k vyhledávání a odpovídání, blokovat nesmíte. Blokování dává smysl hlavně u obsahu, který prodáváte, například u placených článků." }
+  ],
+  "related": [
+    { "label": "AI kontrola webu zdarma", "path": "/ai-kontrola-webu" },
+    { "label": "Tvorba webů pro firmy", "path": "/tvorba-webu" },
+    { "label": "Jak využít AI ve firmě", "path": "/blog/jak-vyuzit-ai-ve-firme" }
+  ]
+}
