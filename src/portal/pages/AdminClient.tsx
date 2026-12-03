@@ -605,7 +605,8 @@ export default function AdminClient() {
         </div>
       ) : (
         <div className="flex-1 min-h-0">
-          <Chat clientId={clientId} as="admin" />
+          {/* Keyed: one client's thread and unsent messages never show in another's. */}
+          <Chat key={clientId} clientId={clientId} as="admin" />
         </div>
       )}
     </div>
