@@ -55,7 +55,7 @@ const HeroSystem = () => {
       {/* the ribbon runs from the left edge behind the frame and out on the right */}
       <Ribbon className="inset-x-0 top-[52%] bottom-0 lg:top-0 lg:left-[40%] ribbon--fade-left" angle={-14} top={56} />
 
-      <div className="relative container mx-auto px-4 sm:px-6 lg:px-12 pt-[5.5rem] sm:pt-28 lg:pt-36 pb-14 lg:pb-24">
+      <div className="relative container mx-auto px-4 sm:px-6 lg:px-12 pt-[5.5rem] sm:pt-28 lg:pt-28 pb-14 lg:pb-16 lg:min-h-[min(100svh,980px)] lg:flex lg:flex-col lg:justify-center">
         <div className="grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)] gap-8 lg:gap-14 items-center">
           <div className="max-w-[40rem]">
             <h1 className="t-hero text-foreground">
