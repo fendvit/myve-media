@@ -13,8 +13,11 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import AdminChanges from "../components/AdminChanges";
+import Board from "../components/Board";
 import Chat from "../components/Chat";
+import { PLANNER_MODULE } from "../lib/board";
 import UnreadBadge from "../components/UnreadBadge";
 import UpdateBody from "../components/UpdateBody";
 import UpdateComposer from "../components/UpdateComposer";
@@ -283,6 +286,76 @@ function sameName(a: string, b: string): boolean {
  * click brings them back. Deleting is behind a retyped name because it takes
  * the chat, the files and the whole history with it.
  */
+/**
+ * The client's own tools on top of the base portal (Vít, 2026-12-04: „každý ten
+ * klient by tam měl svoji vlastní věc"). Today: the content planner, plus an
+ * optional subdomain that opens the portal straight on it. The subdomain still
+ * needs `vercel domains add <name>.myve.media` and a host route in vercel.json.
+ */
+function ModulesField({ client, onChanged }: { client: PortalClient; onChanged: () => void }) {
+  const [subdomain, setSubdomain] = useState(client.subdomain ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const planner = (client.modules ?? []).includes(PLANNER_MODULE);
+
+  async function save(next: { modules?: string[]; subdomain?: string | null }) {
+    setBusy(true);
+    setError(null);
+    const { error: saveError } = await db.from("portal_clients").update(next).eq("id", client.id);
+    setBusy(false);
+    if (saveError) {
+      setError(
+        saveError.code === "23505"
+          ? "Tuto subdoménu už má jiný klient."
+          : "Uložit se nepodařilo. Subdoména smí mít jen malá písmena, číslice a pomlčky.",
+      );
+      return;
+    }
+    onChanged();
+  }
+
+  const modules = client.modules ?? [];
+
+  return (
+    <section className="rounded-2xl border border-border bg-card p-4 space-y-3">
+      <h3 className="font-display font-semibold">Nástroje klienta</h3>
+      <label htmlFor="module-planner" className="flex items-center justify-between gap-3 text-sm cursor-pointer">
+        <span>Plánovač obsahu (kanban příspěvků, klient přidává nápady a schvaluje)</span>
+        <Switch
+          id="module-planner"
+          checked={planner}
+          disabled={busy}
+          onCheckedChange={() =>
+            void save({
+              modules: planner ? modules.filter((m) => m !== PLANNER_MODULE) : [...modules, PLANNER_MODULE],
+            })
+          }
+        />
+      </label>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save({ subdomain: subdomain.trim().toLowerCase() || null });
+        }}
+      >
+        <Input
+          id="client-subdomain"
+          value={subdomain}
+          onChange={(event) => setSubdomain(event.target.value)}
+          placeholder="subdoména, např. tupy"
+          className="rounded-xl max-w-[14rem]"
+        />
+        <span className="text-sm text-muted-foreground">.myve.media</span>
+        <Button type="submit" variant="secondary" disabled={busy} className="rounded-xl">
+          Uložit
+        </Button>
+      </form>
+      {error && <p className="text-sm text-destructive">{error}</p>}
+    </section>
+  );
+}
+
 function DangerZone({ client, onChanged }: { client: PortalClient; onChanged: () => void }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -421,7 +494,7 @@ export default function AdminClient() {
   // them (or their notification). The counts can land a moment after this
   // screen does on a cold start, so the switch also happens late, but only
   // until you pick a tab yourself: after that nothing moves under your hand.
-  const [tab, setTab] = useState<"projects" | "chat" | "changes">(() =>
+  const [tab, setTab] = useState<"projects" | "chat" | "changes" | "plan">(() =>
     unreadMessages > 0 ? "chat" : "projects",
   );
   const pickedTab = useRef(false);
@@ -526,12 +599,13 @@ export default function AdminClient() {
           </div>
         </div>
 
-        <div className="flex gap-1 bg-secondary rounded-xl p-1 my-4 lg:max-w-sm">
+        <div className="flex gap-1 bg-secondary rounded-xl p-1 my-4 lg:max-w-md">
           {(
             [
               ["projects", "Projekty"],
               ["chat", "Chat"],
               ["changes", "Změny"],
+              ...((client.modules ?? []).includes(PLANNER_MODULE) ? ([["plan", "Plánovač"]] as const) : []),
             ] as const
           ).map(([key, label]) => (
             <button
@@ -594,7 +668,15 @@ export default function AdminClient() {
               ))
             )}
 
+            <ModulesField key={client.id} client={client} onChanged={load} />
             <DangerZone client={client} onChanged={load} />
+          </div>
+        </div>
+      ) : tab === "plan" ? (
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          {/* Wider than the other tabs: six columns want the whole monitor. */}
+          <div className="w-full px-4 pb-6 lg:px-10 lg:pb-10">
+            <Board key={clientId} clientId={clientId} as="admin" />
           </div>
         </div>
       ) : tab === "changes" ? (

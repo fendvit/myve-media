@@ -9,7 +9,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
-import { Home, ListChecks, Loader2, MessageCircle, Phone, Sparkles, Users } from "lucide-react";
+import { Home, KanbanSquare, ListChecks, Loader2, MessageCircle, Phone, Sparkles, Users } from "lucide-react";
 import CodeGate from "./components/CodeGate";
 import Chat from "./components/Chat";
 import PortalShell, { type NavItem } from "./components/PortalShell";
@@ -19,6 +19,8 @@ import AdminMcp from "./pages/AdminMcp";
 import ClientChanges from "./pages/ClientChanges";
 import ClientContact from "./pages/ClientContact";
 import ClientHome from "./pages/ClientHome";
+import ClientPlanner from "./pages/ClientPlanner";
+import { PLANNER_MODULE, hostSubdomain } from "./lib/board";
 import { db } from "./lib/db";
 import { PortalSessionProvider, usePortalSession } from "./lib/session";
 import { PortalThemeProvider } from "./lib/theme";
@@ -46,25 +48,38 @@ function FullScreenLoader() {
   );
 }
 
+const PLANNER_NAV: Omit<NavItem, "badge"> = { to: "/plan", label: "Plánovač", icon: KanbanSquare };
+
 function ClientLayout({
   clientName,
   clientLogo,
   clientId,
+  modules,
+  projectPath,
 }: {
   clientName: string;
   clientLogo: string | null;
   clientId: string;
+  modules: string[];
+  /** "/projekt" on the client's own subdomain, where "/" opens their tool. */
+  projectPath: string;
 }) {
   const { pathname } = useLocation();
   const { byClient } = usePortalUnread();
   const unread = byClient.get(clientId);
 
-  const nav: NavItem[] = CLIENT_NAV.map((item) => ({
+  // Per-client tools sit right after "Projekt" — only for clients who have them.
+  const project = { ...CLIENT_NAV[0], to: projectPath };
+  const items = modules.includes(PLANNER_MODULE)
+    ? [project, PLANNER_NAV, ...CLIENT_NAV.slice(1)]
+    : [project, ...CLIENT_NAV.slice(1)];
+
+  const nav: NavItem[] = items.map((item) => ({
     ...item,
     badge:
       item.to === "/chat"
         ? unread?.unread_messages ?? 0
-        : item.to === "/"
+        : item.to === projectPath
           ? unread?.unread_updates ?? 0
           : 0,
   }));
@@ -75,7 +90,7 @@ function ClientLayout({
       subtitle={clientName}
       logoUrl={clientLogo}
       nav={nav}
-      fullBleed={pathname === "/chat"}
+      fullBleed={pathname === "/chat" || pathname === "/plan"}
       slimTitle={
         <p className="text-sm">
           <span className="font-display font-semibold">Vít Fendrych</span>
@@ -125,24 +140,32 @@ function ClientRoutes({ clientId }: { clientId: string }) {
     status: "loading" | "ok" | "revoked";
     name: string;
     logo: string | null;
-  }>({ status: "loading", name: "", logo: null });
+    modules: string[];
+    subdomain: string | null;
+  }>({ status: "loading", name: "", logo: null, modules: [], subdomain: null });
 
   useEffect(() => {
     let active = true;
     db.from("portal_clients")
-      .select("name, logo_url")
+      .select("name, logo_url, modules, subdomain")
       .eq("id", clientId)
       .maybeSingle()
       .then(({ data, error }) => {
         if (!active) return;
-        const row = data as Pick<PortalClient, "name" | "logo_url"> | null;
+        const row = data as Pick<PortalClient, "name" | "logo_url" | "modules" | "subdomain"> | null;
         // A failed request is not the same as a row that isn't there; only the
         // latter means access is gone. Offline should not read as "ended".
         if (!row) {
-          setBrand({ status: error ? "loading" : "revoked", name: "", logo: null });
+          setBrand((current) => ({ ...current, status: error ? "loading" : "revoked" }));
           return;
         }
-        setBrand({ status: "ok", name: row.name, logo: row.logo_url });
+        setBrand({
+          status: "ok",
+          name: row.name,
+          logo: row.logo_url,
+          modules: row.modules ?? [],
+          subdomain: row.subdomain,
+        });
       });
     return () => {
       active = false;
@@ -151,14 +174,32 @@ function ClientRoutes({ clientId }: { clientId: string }) {
 
   if (brand.status === "revoked") return <AccessEnded />;
 
+  const hasPlanner = brand.modules.includes(PLANNER_MODULE);
+  const loadingBrand = brand.status === "loading";
+  // On the client's own subdomain (tupy.myve.media) the portal opens on their
+  // tool; until we know whose subdomain it is, hold the start screen.
+  const onSubdomain = hostSubdomain(window.location.hostname) !== null;
+  const ownHost =
+    hasPlanner && brand.subdomain !== null && hostSubdomain(window.location.hostname) === brand.subdomain;
+  const home = onSubdomain && loadingBrand ? <FullScreenLoader /> : ownHost ? <Navigate to="/plan" replace /> : <ClientHome />;
+  const planner = loadingBrand ? <FullScreenLoader /> : hasPlanner ? <ClientPlanner /> : <Navigate to="/" replace />;
+
   return (
     <Routes>
       <Route
         element={
-          <ClientLayout clientName={brand.name} clientLogo={brand.logo} clientId={clientId} />
+          <ClientLayout
+            clientName={brand.name}
+            clientLogo={brand.logo}
+            clientId={clientId}
+            modules={brand.modules}
+            projectPath={ownHost ? "/projekt" : "/"}
+          />
         }
       >
-        <Route index element={<ClientHome />} />
+        <Route index element={home} />
+        <Route path="projekt" element={<ClientHome />} />
+        <Route path="plan" element={planner} />
         <Route path="chat" element={<ClientChatRoute clientId={clientId} />} />
         <Route path="zmeny" element={<ClientChanges />} />
         <Route path="kontakt" element={<ClientContact />} />
