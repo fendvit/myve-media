@@ -192,6 +192,16 @@ const AiCheck = () => {
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+  // the finished result waits until the scan panel has ticked off every area (Vít, 2026-12-04:
+  // „teď se načetly 2 body a už to celé bylo hotové“)
+  const [pending, setPending] = useState<Result | null>(null);
+  const reveal = () => {
+    if (!pending) return;
+    setResult(pending);
+    setPending(null);
+    setBusy(false);
+    window.setTimeout(() => document.getElementById("vysledek")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+  };
 
   const [params] = useSearchParams();
   const started = useRef(false);
@@ -208,21 +218,20 @@ const AiCheck = () => {
 
   const check = async (target: string) => {
     if (!target.trim()) { setError("Zadejte prosím adresu webu."); return; }
-    setError(""); setResult(null); setBusy(true); setStep(0);
+    setError(""); setResult(null); setPending(null); setBusy(true); setStep(0);
     const timer = window.setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 1600);
     try {
       const res = await fetch("/api/ai-check", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ action: "check", url: target.trim() }) });
       const data = await res.json().catch(() => ({ error: "Kontrola se nepovedla. Zkuste to prosím znovu." }));
       if (!res.ok || data.error) throw new Error(data.error || "Kontrola se nepovedla. Zkuste to prosím znovu.");
-      setResult(data as Result);
       track(FUNNEL_EVENTS.aiCheckRun, { source: "ai-kontrola", score: (data as Result).score });
-      window.setTimeout(() => document.getElementById("vysledek")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+      setPending(data as Result); // shown by reveal() once the panel has finished
     } catch (err) {
       setError((err as Error).message);
+      setBusy(false);
     } finally {
       window.clearInterval(timer);
-      setBusy(false);
     }
   };
 
@@ -252,7 +261,7 @@ const AiCheck = () => {
             <p className="mt-3 text-sm text-muted-foreground min-h-[1.5rem]" aria-live="polite">
               {busy ? STEPS[step] : error ? <span className="text-destructive" role="alert">{error}</span> : "Zdarma, bez registrace, výsledek do 20 sekund."}
             </p>
-            {busy && <ScanPanel url={url} />}
+            {busy && <ScanPanel url={url} complete={!!pending} onComplete={reveal} />}
           </div>
         </section>
 

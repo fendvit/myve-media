@@ -52,6 +52,8 @@
   --ink-rgb: 22 18 29;
   --paper-rgb: 245 244 240;
   --ink-surface: #16121d;  /* the one dark section + footer */
+  --device: #e6e3e9;       /* every device frame (browser, app window, phone): one colour */
+  --device-bar: #f4f2f5;
 
   /* kept for older markup that still reads them */
   --gradient-primary: var(--ribbon);
@@ -94,6 +96,8 @@
   --ink-rgb: 243 241 236;
   --paper-rgb: 14 12 18;
   --ink-surface: #18141f;
+  --device: #26222d;
+  --device-bar: #2e2a35;
 }
 
 /* a short colour fade while the switch is pressed (class set by ThemeToggle for 450 ms) */

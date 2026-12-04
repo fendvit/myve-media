@@ -18,10 +18,10 @@ const SCREENS = [
 /** A phone as it looks in the hand: dark bezel, rounded screen, the island, a floor shadow. */
 export const PhoneFrame = ({ children, className }: { children: React.ReactNode; className?: string }) => (
   <div className={cn("relative", className)}>
-    <div className="relative rounded-[13%/6%] bg-[#121015] p-[3.2%] shadow-[0_40px_60px_-30px_rgb(0_0_0/0.45)]">
+    <div className="relative rounded-[13%/6%] bg-[var(--device)] p-[3.2%] shadow-[0_40px_60px_-30px_rgb(0_0_0/0.45)]">
       <div className="relative overflow-hidden rounded-[10.5%/4.9%] bg-white aspect-[640/1385]">
         {children}
-        <span aria-hidden className="absolute left-1/2 top-[1.4%] h-[2.9%] w-[30%] -translate-x-1/2 rounded-full bg-[#121015]" />
+        <span aria-hidden className="absolute left-1/2 top-[1.4%] h-[2.9%] w-[30%] -translate-x-1/2 rounded-full bg-[#0d0b10]" />
       </div>
     </div>
   </div>
@@ -51,13 +51,13 @@ const CareSection = () => {
         </div>
 
         {/* desktop + tablet: three identical phones on one floor line */}
-        <div className="hidden sm:grid grid-cols-3 gap-8 lg:gap-14 mt-16 lg:mt-20 max-w-[60rem] mx-auto items-end">
+        <div className="hidden sm:grid grid-cols-3 gap-8 lg:gap-14 mt-16 lg:mt-20 max-w-[60rem] mx-auto items-start">
           {SCREENS.map((s) => (
             <figure key={s.src}>
               <PhoneFrame>
                 <img src={s.src} alt={s.alt} width={640} height={1385} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover object-top" />
               </PhoneFrame>
-              <figcaption className="mt-6 text-center font-display font-semibold text-[15px] text-foreground">{s.label}</figcaption>
+              <figcaption className="mt-6 min-h-[3em] text-center font-display font-semibold text-[15px] leading-snug text-foreground">{s.label}</figcaption>
             </figure>
           ))}
         </div>

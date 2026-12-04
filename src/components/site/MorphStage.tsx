@@ -44,7 +44,6 @@ function boxesFor(W: number, H: number): Box[] {
 const clip = (W: number, H: number, b: Box) =>
   `inset(${b.y.toFixed(1)}px ${(W - b.x - b.w).toFixed(1)}px ${(H - b.y - b.h).toFixed(1)}px ${b.x.toFixed(1)}px round ${b.r.toFixed(1)}px)`;
 
-const CHROME: Record<Kind, string> = { browser: "#ebe9ee", card: "#e4e1e8", phone: "#121015" };
 const EASE = [0.65, 0, 0.35, 1] as const;
 
 const MorphStage = ({ active, settled }: { active: number; settled: boolean }) => {
@@ -79,9 +78,9 @@ const MorphStage = ({ active, settled }: { active: number; settled: boolean }) =
             transition={t}
           />
           <motion.div
-            className="absolute inset-0"
+            className="absolute inset-0 bg-[var(--device)]"
             initial={false}
-            animate={{ clipPath: clip(size.W, size.H, cur), backgroundColor: CHROME[cur.kind] }}
+            animate={{ clipPath: clip(size.W, size.H, cur) }}
             transition={t}
           >
             {/* browser bar: traffic lights + address */}
@@ -93,7 +92,7 @@ const MorphStage = ({ active, settled }: { active: number; settled: boolean }) =
               <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f57]" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#febc2e]" />
               <span className="w-2.5 h-2.5 rounded-full bg-[#28c840]" />
-              <span className="mx-auto -translate-x-6 rounded-md bg-white/90 px-3 py-0.5 text-[10px] text-[#6b6574] max-w-[50%] truncate">garvys.cz</span>
+              <span className="mx-auto -translate-x-6 rounded-md bg-[var(--device-bar)] px-3 py-0.5 text-[10px] text-muted-foreground max-w-[50%] truncate">garvys.cz</span>
             </div>
 
             {boxes.map((b, i) => {
@@ -122,7 +121,7 @@ const MorphStage = ({ active, settled }: { active: number; settled: boolean }) =
                     <img src="/system/portal-chat.webp" alt="MYVE Portál: chat klienta se studiem" width={640} height={1385} className="w-full h-full object-cover object-top" loading="lazy" decoding="async" />
                   )}
                   {b.kind === "phone" && (
-                    <span aria-hidden className="absolute left-1/2 top-[1.6%] h-[3.2%] w-[30%] -translate-x-1/2 rounded-full bg-[#121015]" />
+                    <span aria-hidden className="absolute left-1/2 top-[1.6%] h-[3.2%] w-[30%] -translate-x-1/2 rounded-full bg-[#0d0b10]" />
                   )}
                 </div>
               );
