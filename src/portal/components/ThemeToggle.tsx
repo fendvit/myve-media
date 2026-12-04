@@ -1,4 +1,5 @@
 import { Moon, Sun } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { usePortalTheme } from "../lib/theme";
 
 interface ThemeToggleProps {
@@ -40,31 +41,22 @@ export default function ThemeToggle({ variant = "icon", className }: ThemeToggle
     );
   }
 
+  // The shared <Switch> (the same one as the notifications row), never a hand-made
+  // one: the old thumb had no `left`, sat 18 px in, looked "on" in light mode and
+  // flew out of the track in dark mode (CHYBY.md #7). The label never changes, so
+  // the switch means one thing: on = dark.
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      role="switch"
-      aria-checked={isDark}
+    <label
+      htmlFor="portal-theme-switch"
       className={[
-        "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium",
+        "w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium cursor-pointer",
         "text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors",
         className ?? "",
       ].join(" ")}
     >
-      {isDark ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
-      <span className="flex-1 text-left">{isDark ? "Tmavý režim" : "Světlý režim"}</span>
-      <span
-        className={`relative h-5 w-9 shrink-0 rounded-full transition-colors ${
-          isDark ? "bg-primary" : "bg-border"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-4 w-4 rounded-full bg-card shadow-sm transition-transform ${
-            isDark ? "translate-x-[18px]" : "translate-x-0.5"
-          }`}
-        />
-      </span>
-    </button>
+      <Moon className="h-[18px] w-[18px]" />
+      <span className="flex-1 text-left">Tmavý režim</span>
+      <Switch id="portal-theme-switch" checked={isDark} onCheckedChange={toggle} />
+    </label>
   );
 }
