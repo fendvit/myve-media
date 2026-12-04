@@ -10,6 +10,7 @@ const COLS: { title: string; links: { label: string; to?: string; href?: string 
     { label: "Automatizace pro firmy", to: "/automatizace-pro-firmy" },
     { label: "E-maily a automatizace", to: "/emailing-a-automatizace" },
     { label: "Aplikace na míru", to: "/aplikace-na-miru" },
+    { label: "Sociální sítě a reklamy", to: "/sluzby#socialni-site" },
     { label: "Tvorba webů Jaroměř", to: "/tvorba-webu-jaromer" },
     { label: "AI kontrola webu zdarma", to: "/ai-kontrola-webu" },
   ] },
@@ -31,7 +32,7 @@ const HEAD = "text-[rgb(245_244_240/0.55)] font-display text-sm mb-3";
 
 const Footer = () => (
   <footer className="surface-ink relative overflow-hidden">
-    <div className="container mx-auto px-4 sm:px-6 lg:px-12 pt-16 lg:pt-24">
+    <div className="container mx-auto px-4 sm:px-6 lg:px-12 pt-14 lg:pt-20">
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-12 text-[15px]">
         {COLS.map((c) => (
           <nav key={c.title} aria-label={c.title}>
@@ -68,7 +69,7 @@ const Footer = () => (
         </div>
       </div>
 
-      <div className="mt-16 lg:mt-24 flex flex-col md:flex-row md:items-center justify-between gap-4 text-sm text-[rgb(245_244_240/0.6)]">
+      <div className="mt-12 lg:mt-16 flex flex-col md:flex-row md:items-center justify-between gap-4 text-sm text-[rgb(245_244_240/0.6)]">
         <p className="font-display">© {new Date().getFullYear()} MYVE — Making You Visible Everywhere</p>
         <nav aria-label="Právní informace" className="flex flex-wrap items-center gap-x-6 -my-2">
           <Link to="/zasady-ochrany-osobnich-udaju" className={LINK}>Ochrana osobních údajů</Link>
@@ -79,9 +80,9 @@ const Footer = () => (
       </div>
     </div>
 
-    <div aria-hidden className="select-none pointer-events-none mt-10 lg:mt-14 -mb-[0.2em] overflow-hidden">
+    <div aria-hidden className="select-none pointer-events-none mt-8 lg:mt-10 overflow-hidden">
       <p
-        className="font-display font-extrabold text-center leading-[0.82] tracking-[-0.06em] text-[clamp(5rem,30vw,30rem)] whitespace-nowrap"
+        className="-mb-[0.2em] font-display font-extrabold text-center leading-[0.82] tracking-[-0.06em] text-[clamp(5rem,30vw,30rem)] whitespace-nowrap"
         style={{
           background: "var(--ribbon)",
           WebkitBackgroundClip: "text",

@@ -3,10 +3,12 @@ import { motion, useReducedMotion } from "framer-motion";
 import FlowPanel from "@/components/site/FlowPanel";
 
 /**
- * The morph stage: one frosted frame that becomes each part of the system in turn —
- * a browser with a real website, an automation running, a phone with a real app,
- * the MYVE Portál. The frame's own shape morphs (clip-path), the ribbon behind it
- * shows blurred through its glass rim. Real work only; every state is labelled.
+ * The morph stage: one device that becomes each part of the system in turn — a browser window
+ * with a real website, an automation running, a phone with a real app, the MYVE Portál on the
+ * same phone. The device's own shape morphs (clip-path); the chrome is a real device's
+ * (browser bar with traffic lights, phone bezel with the island), and a contact shadow under it
+ * keeps it standing on the page instead of floating (Vít, 2026-12-04: „vypadá to AI generated,
+ * random floatuje“). Real work only; every state is labelled.
  */
 export const SYSTEM_STATES = [
   { key: "web", label: "Web", caption: "GARVYS · firemní web pro vrata a stínicí techniku" },
@@ -15,32 +17,34 @@ export const SYSTEM_STATES = [
   { key: "care", label: "Péče", caption: "MYVE Portál · průběh projektu a chat s námi v telefonu" },
 ] as const;
 
-type Box = { x: number; y: number; w: number; h: number; r: number; pad: number };
+type Kind = "browser" | "card" | "phone";
+type Box = { x: number; y: number; w: number; h: number; r: number; pad: number; top: number; kind: Kind };
 
-const BAR = 26; // browser chrome bar
+const BAR = 30; // browser chrome bar
 
 function boxesFor(W: number, H: number): Box[] {
-  const centre = (w: number, h: number, r: number, pad: number): Box => ({ x: (W - w) / 2, y: (H - h) / 2, w, h, r, pad });
-  // web: 16:9 screenshot under a small browser bar, as wide as fits
+  const at = (w: number, h: number, r: number, pad: number, top: number, kind: Kind): Box => ({
+    x: (W - w) / 2, y: H - h, w, h, r, pad, top, kind, // every device stands on the same floor line
+  });
+  // browser: 16:9 screenshot under a real browser bar, as wide as fits
   let ww = W;
-  const webH = (w: number) => 16 + BAR + (w - 16) * 0.5625;
-  if (webH(ww) > H * 0.94) ww = (H * 0.94 - 16 - BAR) / 0.5625 + 16;
-  const web = centre(ww, webH(ww), 14, 8);
-  // automation: a landscape card
+  const webH = (w: number) => BAR + (w - 2) * 0.5625 + 2;
+  if (webH(ww) > H * 0.86) ww = (H * 0.86 - BAR - 2) / 0.5625 + 2;
+  const web = at(ww, webH(ww), 12, 1, BAR, "browser");
+  // automation: an app window
   const fw = Math.min(W * 0.86, H * 1.3);
-  const flow = centre(fw, Math.min(H * 0.78, fw * 0.74), 22, 8);
-  // app: a phone (screen 720 × 1558)
+  const flow = at(fw, Math.min(H * 0.74, fw * 0.72), 16, 1, 0, "card");
+  // phone (screen 720 × 1558) with a 10 px bezel
   const ph = H;
-  const app = centre(0.462 * (ph - 18) + 18, ph, Math.round(ph * 0.085), 9);
-  // care: a portrait card with the portal, wider than the phone
-  const ch = H * 0.9;
-  const care = centre(Math.min(W * 0.7, ch * 0.74), ch, 24, 8);
-  return [web, flow, app, care];
+  const pw = 0.462 * (ph - 20) + 20;
+  const phone = at(pw, ph, Math.round(pw * 0.17), 10, 0, "phone");
+  return [web, flow, phone, phone];
 }
 
-const clip = (W: number, H: number, b: Box, grow = 0) =>
-  `inset(${(b.y - grow).toFixed(1)}px ${(W - b.x - b.w - grow).toFixed(1)}px ${(H - b.y - b.h - grow).toFixed(1)}px ${(b.x - grow).toFixed(1)}px round ${(b.r + grow).toFixed(1)}px)`;
+const clip = (W: number, H: number, b: Box) =>
+  `inset(${b.y.toFixed(1)}px ${(W - b.x - b.w).toFixed(1)}px ${(H - b.y - b.h).toFixed(1)}px ${b.x.toFixed(1)}px round ${b.r.toFixed(1)}px)`;
 
+const CHROME: Record<Kind, string> = { browser: "#ebe9ee", card: "#e4e1e8", phone: "#121015" };
 const EASE = [0.65, 0, 0.35, 1] as const;
 
 const MorphStage = ({ active, settled }: { active: number; settled: boolean }) => {
@@ -60,28 +64,41 @@ const MorphStage = ({ active, settled }: { active: number; settled: boolean }) =
 
   const boxes = size ? boxesFor(size.W, size.H) : null;
   const t = { duration: reduced ? 0 : 0.95, ease: EASE };
+  const cur = boxes?.[active];
 
   return (
     <div ref={ref} className="relative w-full h-full">
-      {size && boxes && (
+      {size && boxes && cur && (
         <>
-          {/* hairline edge: the same shape, 1 px larger, in ink at 10 % */}
+          {/* contact shadow on the floor line: the device stands, it doesn't float */}
           <motion.div
             aria-hidden
-            className="absolute inset-0 bg-[rgb(var(--ink-rgb)/0.12)]"
+            className="absolute rounded-[50%] bg-[rgb(0_0_0/0.22)] blur-[14px]"
             initial={false}
-            animate={{ clipPath: clip(size.W, size.H, boxes[active], 1) }}
+            animate={{ left: cur.x + cur.w * 0.08, width: cur.w * 0.84, top: size.H - 10, height: 16 }}
             transition={t}
           />
           <motion.div
-            className="absolute inset-0 glass"
+            className="absolute inset-0"
             initial={false}
-            animate={{ clipPath: clip(size.W, size.H, boxes[active]) }}
+            animate={{ clipPath: clip(size.W, size.H, cur), backgroundColor: CHROME[cur.kind] }}
             transition={t}
           >
+            {/* browser bar: traffic lights + address */}
+            <div
+              aria-hidden
+              className="absolute flex items-center gap-1.5 px-3 transition-opacity duration-300"
+              style={{ left: boxes[0].x, top: boxes[0].y, width: boxes[0].w, height: BAR, opacity: cur.kind === "browser" ? 1 : 0 }}
+            >
+              <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f57]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#febc2e]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#28c840]" />
+              <span className="mx-auto -translate-x-6 rounded-md bg-white/90 px-3 py-0.5 text-[10px] text-[#6b6574] max-w-[50%] truncate">garvys.cz</span>
+            </div>
+
             {boxes.map((b, i) => {
               const on = i === active;
-              const inner = { left: b.x + b.pad, top: b.y + b.pad, width: b.w - b.pad * 2, height: b.h - b.pad * 2 };
+              const inner = { left: b.x + b.pad, top: b.y + b.pad + b.top, width: b.w - b.pad * 2, height: b.h - b.pad * 2 - b.top };
               return (
                 <div
                   key={SYSTEM_STATES[i].key}
@@ -89,21 +106,13 @@ const MorphStage = ({ active, settled }: { active: number; settled: boolean }) =
                   className="absolute overflow-hidden bg-white"
                   style={{
                     ...inner,
-                    borderRadius: Math.max(4, b.r - b.pad),
+                    borderRadius: b.kind === "browser" ? "0 0 11px 11px" : Math.max(4, b.r - b.pad),
                     opacity: on ? 1 : 0,
                     transition: reduced ? "none" : on ? "opacity .45s ease .38s" : "opacity .3s ease",
                   }}
                 >
                   {i === 0 && (
-                    <div className="flex h-full flex-col">
-                      <div className="flex items-center gap-1.5 px-3 shrink-0 border-b border-[#ece9f0]" style={{ height: BAR }}>
-                        <span className="w-2 h-2 rounded-full bg-[#e4e0ea]" />
-                        <span className="w-2 h-2 rounded-full bg-[#e4e0ea]" />
-                        <span className="w-2 h-2 rounded-full bg-[#e4e0ea]" />
-                        <span className="ml-2 text-[10px] text-[#8a8494] truncate">garvys.cz</span>
-                      </div>
-                      <img src="/system/garvys-web.webp" alt="Web GARVYS, který postavilo studio MYVE" width={1280} height={720} className="w-full flex-1 object-cover object-top" decoding="async" {...{ fetchpriority: "high" }} />
-                    </div>
+                    <img src="/system/garvys-web.webp" alt="Web GARVYS, který postavilo studio MYVE" width={1280} height={720} className="w-full h-full object-cover object-top" decoding="async" {...{ fetchpriority: "high" }} />
                   )}
                   {i === 1 && <FlowPanel run={on && settled} />}
                   {i === 2 && (
@@ -111,6 +120,9 @@ const MorphStage = ({ active, settled }: { active: number; settled: boolean }) =
                   )}
                   {i === 3 && (
                     <img src="/system/portal-chat.webp" alt="MYVE Portál: chat klienta se studiem" width={640} height={1385} className="w-full h-full object-cover object-top" loading="lazy" decoding="async" />
+                  )}
+                  {b.kind === "phone" && (
+                    <span aria-hidden className="absolute left-1/2 top-[1.6%] h-[3.2%] w-[30%] -translate-x-1/2 rounded-full bg-[#121015]" />
                   )}
                 </div>
               );

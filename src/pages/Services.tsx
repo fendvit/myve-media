@@ -62,6 +62,18 @@ const Services = () => (
         </motion.div>
       </section>
 
+      <section id={OFFER.social.id} className="py-16 lg:py-24">
+        <motion.div {...fade} className="container mx-auto px-6 lg:px-12 max-w-6xl grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-x-12 gap-y-4">
+          <h2 className="t-h2 text-foreground">{OFFER.social.h2}</h2>
+          <div>
+            <p className="text-muted-foreground text-lg leading-relaxed">{OFFER.social.text}</p>
+            <Link to={OFFER.social.ref} className="link-arrow mt-4 text-[15px]">
+              Ukázka: Učím se řídit <ArrowRight className="w-4 h-4" aria-hidden />
+            </Link>
+          </div>
+        </motion.div>
+      </section>
+
       <section className="py-16 lg:py-24">
         <motion.div {...fade} className="container mx-auto px-6 lg:px-12 max-w-6xl">
           <h2 className={H2}>A navíc ke každé spolupráci</h2>

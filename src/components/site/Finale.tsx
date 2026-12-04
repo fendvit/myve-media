@@ -17,14 +17,15 @@ const Finale = ({
   extra?: ReactNode;
 }) => (
   <section id="contact" aria-labelledby="finale-h" className="relative overflow-hidden py-[var(--sec)]">
-    <Ribbon className="inset-0" angle={-9} top={64} />
+    <Ribbon className="inset-0" angle={-9} top={52} />
     <div className="relative container mx-auto px-4 sm:px-6 lg:px-12">
-      <div className="max-w-3xl">
-        <h2 id="finale-h" className="t-h2 text-foreground text-[clamp(2.3rem,8vw,5rem)]">Začněme jedním rozhovorem</h2>
-        <p className="t-lead text-muted-foreground mt-5 max-w-xl">
+      {/* a frosted panel: the ribbon blurs behind it, the words and buttons stay sharp on top */}
+      <div className="finale-panel mx-auto max-w-3xl rounded-[24px] px-6 py-12 sm:px-12 sm:py-16 text-center">
+        <h2 id="finale-h" className="t-h2 text-foreground text-[clamp(2.2rem,7vw,4.4rem)]">Začněme jedním rozhovorem</h2>
+        <p className="t-lead text-muted-foreground mt-5 mx-auto max-w-xl">
           Nemusíte nic připravovat. Ozveme se do jednoho pracovního dne a společně zjistíme, co pro vaši firmu dává smysl, za kolik a kdy.
         </p>
-        <div className="mt-8 flex flex-col min-[420px]:flex-row gap-3">
+        <div className="mt-8 flex flex-col min-[480px]:flex-row justify-center gap-3">
           <ConsultationDialog source={source} defaultGoal={defaultGoal}>
             <GradientRimButton as="button" variant="filled" size="lg">
               Konzultace zdarma
@@ -33,7 +34,7 @@ const Finale = ({
           </ConsultationDialog>
           <CallLink source={source} variant="outline" size="lg" />
         </div>
-        {extra ?? <p className="mt-10 text-sm text-muted-foreground">MYVE, Jaroměř · pro firmy z celé České republiky</p>}
+        {extra && <div className="mt-8 flex justify-center">{extra}</div>}
       </div>
     </div>
   </section>

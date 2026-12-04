@@ -52,8 +52,8 @@ const HeroSystem = () => {
 
   return (
     <section ref={ref} id="hero" className="relative overflow-hidden">
-      {/* the ribbon runs from the left edge behind the frame and out on the right */}
-      <Ribbon className="inset-x-0 top-[52%] bottom-0 lg:top-0 lg:left-[40%] ribbon--fade-left" angle={-14} top={56} />
+      {/* the ribbon runs level behind the device and out on the right (calmer angle since 2026-12-04 evening) */}
+      <Ribbon className="inset-x-0 top-[50%] bottom-0 lg:top-0 lg:left-[40%] ribbon--fade-left" angle={-6} top={60} />
 
       <div className="relative container mx-auto px-4 sm:px-6 lg:px-12 pt-[5.5rem] sm:pt-28 lg:pt-28 pb-14 lg:pb-16 lg:min-h-[min(100svh,980px)] lg:flex lg:flex-col lg:justify-center">
         <div className="grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)] gap-8 lg:gap-14 items-center">
@@ -82,7 +82,8 @@ const HeroSystem = () => {
 
             {/* the four parts; the bar under the current one shows when the frame moves on */}
             <div className="mx-auto max-w-[36rem] mt-5 lg:mt-7">
-              <div role="tablist" aria-label="Části systému" className="grid grid-cols-4 gap-1.5 sm:gap-3">
+              {/* columns sized to the words, so „Automatizace“ never runs into „Aplikace“ on a 320 px phone */}
+              <div role="tablist" aria-label="Části systému" className="grid grid-cols-[0.75fr_1.55fr_1.1fr_0.75fr] gap-2 sm:gap-3">
                 {SYSTEM_STATES.map((s, i) => (
                   <button
                     key={s.key}

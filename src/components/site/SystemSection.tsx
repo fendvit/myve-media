@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import MorphStage from "@/components/site/MorphStage";
 import Ribbon from "@/components/site/Ribbon";
+import ConsultationDialog from "@/components/ConsultationDialog";
+import GradientRimButton from "@/components/ui/GradientRimButton";
 
 /**
  * „Jedna poptávka, celá cesta“: the system explained as the path one inquiry takes.
@@ -41,6 +43,26 @@ const SystemSection = () => {
   const reduced = useReducedMotion();
   const listRef = useRef<HTMLOListElement>(null);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const dotRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  // the line runs exactly from the first dot's centre to the last one's (it used to hang past
+  // the last step and read as cut off; Vít, 2026-12-04: „ta line je úplně useknutá“)
+  const [line, setLine] = useState<{ top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const ol = listRef.current;
+    if (!ol) return;
+    const measure = () => {
+      const dots = dotRefs.current.filter(Boolean) as HTMLSpanElement[];
+      if (dots.length < 2) return;
+      const o = ol.getBoundingClientRect().top;
+      const c = (d: HTMLSpanElement) => { const r = d.getBoundingClientRect(); return r.top - o + r.height / 2; };
+      const a = c(dots[0]);
+      setLine({ top: a, height: c(dots[dots.length - 1]) - a });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(ol);
+    return () => ro.disconnect();
+  }, []);
   const [active, setActive] = useState(0);
   const [settled, setSettled] = useState(true);
 
@@ -83,7 +105,11 @@ const SystemSection = () => {
         <div className="mt-14 lg:mt-20 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] gap-12 lg:gap-20">
           <ol ref={listRef} className="relative pl-8 sm:pl-12">
             {/* the ribbon as a line: grey track, filled in the logo's colours as you read */}
-            <span aria-hidden className="absolute left-[9px] sm:left-[13px] top-2 bottom-2 w-[3px] rounded-full bg-[rgb(var(--ink-rgb)/0.08)] overflow-hidden">
+            <span
+              aria-hidden
+              className="absolute left-[9px] sm:left-[13px] w-[3px] rounded-full bg-[rgb(var(--ink-rgb)/0.08)] overflow-hidden"
+              style={line ? { top: line.top, height: line.height } : { top: 0, height: 0 }}
+            >
               <motion.span
                 className="absolute inset-0 origin-top"
                 style={{ scaleY: reduced ? 1 : fill, background: "linear-gradient(180deg, var(--rb-coral), var(--rb-rose) 35%, var(--rb-magenta) 65%, var(--rb-violet))" }}
@@ -99,8 +125,9 @@ const SystemSection = () => {
               >
                 <div className="relative">
                   <span
+                    ref={(el) => (dotRefs.current[i] = el)}
                     aria-hidden
-                    className="absolute -left-8 sm:-left-12 -top-[3px] sm:-top-[7px] w-[21px] sm:w-[29px] h-[21px] sm:h-[29px] rounded-full border-[3px] border-background"
+                    className="z-10 absolute -left-8 sm:-left-12 -top-[3px] sm:-top-[7px] w-[21px] sm:w-[29px] h-[21px] sm:h-[29px] rounded-full border-[3px] border-background"
                     style={{ background: ["var(--rb-coral)", "var(--rb-rose)", "var(--rb-magenta)", "var(--rb-violet)"][i] }}
                   />
                   <p className="t-num text-sm text-muted-foreground">{s.n}</p>
@@ -126,6 +153,27 @@ const SystemSection = () => {
               </div>
             </div>
           </div>
+        </div>
+
+        <div className="mt-14 lg:mt-20 flex flex-col min-[480px]:flex-row min-[480px]:items-center gap-3">
+          <ConsultationDialog source="system">
+            <GradientRimButton as="button" variant="filled" size="lg">
+              Konzultace zdarma
+              <ArrowRight className="btn__arrow w-[18px] h-[18px]" aria-hidden />
+            </GradientRimButton>
+          </ConsultationDialog>
+          <GradientRimButton
+            variant="outline"
+            size="lg"
+            renderInner={({ className, children }) => (
+              <Link to="/projekty" className={className}>
+                {children}
+              </Link>
+            )}
+          >
+            Všechny naše projekty
+            <ArrowRight className="btn__arrow w-[18px] h-[18px]" aria-hidden />
+          </GradientRimButton>
         </div>
       </div>
     </section>

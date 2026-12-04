@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import GradientRimButton from "@/components/ui/GradientRimButton";
 import { cn } from "@/lib/utils";
 
 /**
@@ -136,6 +137,21 @@ const WorkScatter = () => {
           <Piece key={p.id} p={p} i={i} />
         ))}
         {!data && <div className="h-[60vw] max-h-[640px]" aria-hidden />}
+      </div>
+      <div className="container mx-auto px-4 sm:px-6 lg:px-12 mt-16 lg:mt-24 flex justify-center">
+        <GradientRimButton
+          variant="filled"
+          size="lg"
+          className="w-full min-[480px]:w-auto"
+          renderInner={({ className, children }) => (
+            <Link to="/projekty" className={className}>
+              {children}
+            </Link>
+          )}
+        >
+          Prohlédnout všechny projekty
+          <ArrowRight className="btn__arrow w-[18px] h-[18px]" aria-hidden />
+        </GradientRimButton>
       </div>
     </section>
   );

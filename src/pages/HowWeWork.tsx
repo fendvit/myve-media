@@ -1,11 +1,10 @@
-import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Seo from "@/components/Seo";
 import Finale from "@/components/site/Finale";
+import RibbonSteps from "@/components/site/RibbonSteps";
 import { HOW_AFTER, HOW_STEPS, PAGES } from "@/seo/content";
 
 /**
@@ -14,13 +13,8 @@ import { HOW_AFTER, HOW_STEPS, PAGES } from "@/seo/content";
  * have settled after it, then the detail. Words in src/seo/content.ts (HOW_STEPS, HOW_AFTER),
  * shared with the static HTML for crawlers.
  */
-const DOTS = ["var(--rb-coral)", "var(--rb-rose)", "var(--rb-magenta)", "var(--rb-violet)"];
-
 const HowWeWork = () => {
-  const reduced = useReducedMotion();
-  const listRef = useRef<HTMLOListElement>(null);
-  const { scrollYProgress } = useScroll({ target: listRef, offset: ["start 70%", "end 60%"] });
-  const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 30, restDelta: 0.001 });
+
 
   return (
     <div className="min-h-screen bg-background">
@@ -39,29 +33,20 @@ const HowWeWork = () => {
 
         <section aria-label="Čtyři kroky spolupráce" className="py-[calc(var(--sec)*0.6)]">
           <div className="container mx-auto px-4 sm:px-6 lg:px-12">
-            <ol ref={listRef} className="relative pl-8 sm:pl-12 max-w-4xl">
-              <span aria-hidden className="absolute left-[9px] sm:left-[13px] top-2 bottom-2 w-[3px] rounded-full bg-[rgb(var(--ink-rgb)/0.08)] overflow-hidden">
-                <motion.span
-                  className="absolute inset-0 origin-top"
-                  style={{ scaleY: reduced ? 1 : fill, background: "linear-gradient(180deg, var(--rb-coral), var(--rb-rose) 35%, var(--rb-magenta) 65%, var(--rb-violet))" }}
-                />
-              </span>
-              {HOW_STEPS.map((s, i) => (
-                <li key={s.number} className="relative pb-16 last:pb-0 lg:pb-24">
-                  <div className="relative">
-                    <span
-                      aria-hidden
-                      className="absolute -left-8 sm:-left-12 -top-[3px] sm:-top-[7px] w-[21px] sm:w-[29px] h-[21px] sm:h-[29px] rounded-full border-[3px] border-background"
-                      style={{ background: DOTS[i] }}
-                    />
-                    <p className="t-num text-sm text-muted-foreground">{s.number}</p>
-                    <h2 className="t-h2 text-foreground mt-2 text-[clamp(1.6rem,4.6vw,2.8rem)] max-w-[22ch]">{s.title}</h2>
-                    <p className="mt-5 font-display font-semibold text-lg text-foreground">{s.badge.title}</p>
-                    <p className="mt-3 text-muted-foreground text-base sm:text-[1.075rem] leading-relaxed max-w-[62ch]">{s.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <RibbonSteps
+              className="max-w-4xl"
+              titleClass="t-h2 text-[clamp(1.6rem,4.6vw,2.8rem)]"
+              gap="pb-16 lg:pb-24"
+              steps={HOW_STEPS.map((s) => ({
+                title: s.title,
+                text: (
+                  <>
+                    <p className="font-display font-semibold text-lg text-foreground">{s.badge.title}</p>
+                    <p className="mt-3">{s.body}</p>
+                  </>
+                ),
+              }))}
+            />
           </div>
         </section>
 

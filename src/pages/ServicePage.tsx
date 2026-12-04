@@ -9,6 +9,7 @@ import ConsultationDialog from "@/components/ConsultationDialog";
 import CallLink from "@/components/CallLink";
 import GradientRimButton from "@/components/ui/GradientRimButton";
 import Finale from "@/components/site/Finale";
+import RibbonSteps from "@/components/site/RibbonSteps";
 import { FaqList } from "@/components/site/HomeFaq";
 import { supabase } from "@/integrations/supabase/client";
 import { serviceLd, type ServicePageData } from "@/seo/content";
@@ -76,14 +77,14 @@ const ServicePage = ({ data }: { data: ServicePageData }) => {
                 </ul>
               )}
               {s.cards && (
-                <div className="grid md:grid-cols-3 gap-6">
+                <ul className="divide-y divide-border">
                   {s.cards.map((c) => (
-                    <div key={c.title} className="rounded-2xl bg-card border border-border p-7">
-                      <h3 className="font-display font-semibold text-foreground text-xl mb-3">{c.title}</h3>
-                      <p className="text-muted-foreground leading-relaxed">{c.text}</p>
-                    </div>
+                    <li key={c.title} className="grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-x-12 gap-y-2 py-7 first:pt-0 last:pb-0">
+                      <h3 className="t-h3 text-foreground">{c.title}</h3>
+                      <p className="text-muted-foreground text-base sm:text-[1.075rem] leading-relaxed md:pt-1">{c.text}</p>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </motion.div>
           </section>
@@ -92,16 +93,8 @@ const ServicePage = ({ data }: { data: ServicePageData }) => {
         <section className="py-16 lg:py-24">
           <motion.div {...fade} className="container mx-auto px-6 lg:px-12 max-w-5xl">
             <h2 className="t-h2 text-foreground mb-8">Jak to probíhá</h2>
-            <ol className="grid md:grid-cols-2 gap-6">
-              {data.steps.map((st, i) => (
-                <li key={st.title} className="rounded-2xl bg-card border border-border p-7">
-                  <span className="t-num text-muted-foreground text-sm">{String(i + 1).padStart(2, "0")}</span>
-                  <h3 className="font-display font-semibold text-foreground text-xl mt-3 mb-2">{st.title}</h3>
-                  <p className="text-muted-foreground leading-relaxed">{st.text}</p>
-                </li>
-              ))}
-            </ol>
-            <Link to="/jak-to-delame" className="link-arrow mt-8 text-[15px]">
+            <RibbonSteps steps={data.steps.map((st) => ({ title: st.title, text: st.text }))} gap="pb-10 lg:pb-12" />
+            <Link to="/jak-to-delame" className="link-arrow mt-10 text-[15px]">
               Celý postup krok po kroku <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </motion.div>

@@ -150,7 +150,7 @@ ${HOW_STEPS.map((s) => `<section><h2>${esc(s.number)} ${esc(s.title)}</h2><p>${e
             itemListElement: OFFER.pillars.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.title, url: `${SITE}${p.path}` })) }],
     body: `<main><p>${esc(OFFER.eyebrow)}</p><h1>${esc(OFFER.h1)}</h1><p>${esc(OFFER.lead)}</p>
 <section><h2>Tři pilíře</h2><ol>${OFFER.pillars.map((p) => `<li><a href="${p.path}">${esc(p.title)}</a> — ${esc(p.text)}</li>`).join("")}</ol></section>
-<section><h2>A navíc ke každé spolupráci</h2><ul>${OFFER.bonuses.map((b) => `<li><strong>${esc(b.title)}</strong> — ${esc(b.text)}</li>`).join("")}</ul></section>
+<section><h2>${esc(OFFER.social.h2)}</h2><p>${esc(OFFER.social.text)}</p></section><section><h2>A navíc ke každé spolupráci</h2><ul>${OFFER.bonuses.map((b) => `<li><strong>${esc(b.title)}</strong> — ${esc(b.text)}</li>`).join("")}</ul></section>
 <section><h2>Co od nás můžete čekat</h2><dl>${OFFER.dials.map((d) => `<dt>${esc(d.k)}</dt><dd>${esc(d.v)}</dd>`).join("")}</dl></section>
 <section><h2>AI kontrola webu zdarma</h2><p>${esc(AI_TEASER)} <a href="/ai-kontrola-webu">Zkontrolovat web zdarma</a></p></section>
 <section><h2>Co když…</h2>${OFFER.risks.map((r) => `<h3>${esc(r.q)}</h3><p>${esc(r.a)}</p>`).join("")}</section></main>` });

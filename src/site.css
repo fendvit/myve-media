@@ -332,6 +332,19 @@
   [data-theme="dark"] .glass { background: rgb(40 34 50 / 0.42); }
 }
 
+/* The closing panel: frosted over the ribbon, a hairline, a soft drop. Blur on every size here:
+   the panel is one static box, so the cost is small (it's the moving backdrop that costs). */
+.finale-panel {
+  background: rgb(var(--paper-rgb) / 0.62);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+  backdrop-filter: blur(26px) saturate(140%);
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.08), 0 40px 80px -40px rgb(0 0 0 / 0.35);
+}
+
+/* AI check: the scan line walking down the sketch of the visitor's page */
+@keyframes scan-sweep { 0% { transform: translateY(-100%); } 100% { transform: translateY(420%); } }
+.scan-sweep { animation: scan-sweep 2.2s cubic-bezier(.45, 0, .55, 1) infinite; }
+
 /* Smooth open / close for the FAQ (grid rows 0fr → 1fr works in every engine). */
 .fold { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s cubic-bezier(.65, 0, .35, 1); }
 .fold[data-open="true"] { grid-template-rows: 1fr; }
