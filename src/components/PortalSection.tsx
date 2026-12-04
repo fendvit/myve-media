@@ -112,7 +112,7 @@ const BeatBlock = ({
     <div className={`${className} pointer-events-none flex`}>
     <motion.div style={{ opacity, y }} className="self-center w-full">
       <span className="display-type text-primary text-[clamp(1.6rem,3.4vw,2.8rem)] leading-none">{beat.index}</span>
-      <h3 className="display-type text-foreground normal-case text-[clamp(1.9rem,4.4vw,4rem)] leading-[0.98] mt-3">
+      <h3 className="display-type text-foreground normal-case text-[clamp(1.9rem,4.4vw,4rem)] leading-[1.04] mt-3">
         {beat.title}
       </h3>
       <p className="text-foreground/80 font-body text-[clamp(1rem,1.6vw,1.3rem)] leading-relaxed mt-5">{beat.line}</p>

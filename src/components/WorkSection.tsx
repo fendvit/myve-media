@@ -113,7 +113,9 @@ const ShowcaseItem = ({
           <h3 className="display-type text-foreground text-[clamp(1.9rem,4.5vw,4rem)] leading-[1.05] -mt-1 md:-mt-5">
             {project.title}
           </h3>
-          <p className="text-muted-foreground text-sm md:text-base leading-relaxed mt-4 max-w-md line-clamp-3">
+          {/* Readable over the moving clip (Vít, 2026-12-03: „the text isn't readable much“):
+              near-white instead of muted grey, a size up, and a soft dark shadow under each line. */}
+          <p className="text-foreground/90 text-[15px] md:text-lg leading-relaxed mt-4 max-w-md line-clamp-3 [text-shadow:0_1px_14px_hsl(var(--background)),0_0_2px_hsl(var(--background))]">
             {project.description}
           </p>
           {project.slug && (
@@ -194,13 +196,24 @@ const WorkSection = () => {
     </GradientRimButton>
   );
 
+  // On a phone „Všechny projekty“ sits up here, next to the heading: as a floating button at the
+  // bottom it landed on top of the last project's screenshot (Vít's screenshot, 2026-12-03).
   const header = (
-    <>
-      <p className="text-primary font-display font-medium text-xs tracking-[0.35em] uppercase mb-2">
-        Portfolio
-      </p>
-      <h2 className="display-type text-foreground text-[clamp(1.6rem,3vw,2.6rem)]">Naše práce</h2>
-    </>
+    <div className="flex items-end justify-between gap-4">
+      <div>
+        <p className="text-primary font-display font-medium text-xs tracking-[0.35em] uppercase mb-2">
+          Portfolio
+        </p>
+        <h2 className="display-type text-foreground text-[clamp(1.6rem,3vw,2.6rem)]">Naše práce</h2>
+      </div>
+      <Link
+        to="/projekty"
+        className="md:hidden pointer-events-auto inline-flex items-center gap-1.5 min-h-11 -mb-2.5 text-primary font-display font-medium text-sm whitespace-nowrap"
+      >
+        Všechny projekty
+        <ArrowRight className="w-4 h-4" aria-hidden />
+      </Link>
+    </div>
   );
 
   if (reduced) {
@@ -242,8 +255,9 @@ const WorkSection = () => {
     <section id="portfolio" ref={sectionRef} className="relative h-[350vh] bg-background">
       <div className="sticky top-0 h-[100svh] w-full overflow-hidden">
         {/* Background clip — THE CLOSER, playing the whole time */}
+        {/* Dimmer on phones: there the text sits right over his face, not beside him. */}
         <video
-          className="absolute inset-0 w-full h-full object-cover opacity-80"
+          className="absolute inset-0 w-full h-full object-cover opacity-45 md:opacity-80"
           src={videoNear ? VIDEO_SRC : undefined}
           poster={POSTER_SRC}
           muted
@@ -253,8 +267,9 @@ const WorkSection = () => {
           preload="metadata"
         />
         {/* Directional scrim — type reads on the left, the walk stays visible on the right */}
-        <div className="absolute inset-0 hidden md:block bg-gradient-to-r from-background via-background/45 to-background/5" />
-        <div className="absolute inset-0 md:hidden bg-gradient-to-t from-background via-background/40 to-background/10" />
+        {/* Directional scrim, darker behind the text column since 2026-12-03 (readability) */}
+        <div className="absolute inset-0 hidden md:block bg-gradient-to-r from-background from-10% via-background/75 via-45% to-background/5" />
+        <div className="absolute inset-0 md:hidden bg-gradient-to-b from-background/80 via-background/60 to-background" />
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-background to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-background to-transparent" />
 
@@ -295,7 +310,7 @@ const WorkSection = () => {
         {/* CTA — fades in with the last project */}
         <motion.div
           style={{ opacity: ctaOpacity, pointerEvents: active === count - 1 && count > 0 ? "auto" : "none" }}
-          className="absolute bottom-20 md:bottom-8 inset-x-0 z-20 flex justify-center"
+          className="absolute bottom-8 inset-x-0 z-20 hidden md:flex justify-center"
         >
           {cta}
         </motion.div>

@@ -234,7 +234,7 @@ const AiCheck = () => {
         <section className="relative pt-32 pb-12 lg:pt-44 lg:pb-16 overflow-hidden">
           <div className="container mx-auto px-6 lg:px-12 max-w-4xl">
             <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}
-              className="display-type text-foreground text-[clamp(2.2rem,6vw,5rem)] leading-[0.95] normal-case">{AI_CHECK.h1}</motion.h1>
+              className="display-type text-foreground text-[clamp(2.2rem,6vw,5rem)] leading-[1.04] normal-case">{AI_CHECK.h1}</motion.h1>
             <motion.p initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}
               className="text-muted-foreground text-lg md:text-xl leading-relaxed mt-6 max-w-3xl">{AI_CHECK.lead}</motion.p>
             <motion.form onSubmit={run} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }}

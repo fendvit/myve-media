@@ -17,7 +17,7 @@ const ScrollProgress = () => {
   }, []);
 
   return (
-    <div className="fixed top-0 left-0 w-full h-[3px] z-[60]">
+    <div className="vt-progress fixed top-0 left-0 w-full h-[3px] z-[60]">
       <div
         ref={barRef}
         className="h-full w-0 rounded-r-full"

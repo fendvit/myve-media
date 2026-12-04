@@ -22,7 +22,7 @@ const Blog = () => (
         <span className="text-foreground/80">Blog</span>
       </nav>
       <p className="text-primary font-display font-medium text-xs tracking-[0.35em] uppercase mb-4">Blog</p>
-      <h1 className="display-type text-foreground text-[clamp(1.6rem,9vw,6rem)] leading-[0.95]">Weby, AI a automatizace v praxi</h1>
+      <h1 className="display-type text-foreground text-[clamp(1.6rem,9vw,6rem)] leading-[1.04]">Weby, AI a automatizace v praxi</h1>
       <p className="text-muted-foreground text-lg md:text-xl leading-relaxed mt-8 max-w-3xl">
         Odpovědi na otázky, které nám firmy kladou nejčastěji: jak využít umělou inteligenci, co se dá zautomatizovat a jak postavit web, který přivádí zákazníky.
       </p>
