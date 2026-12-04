@@ -351,6 +351,13 @@ export const OFFER = {
     { title: "Aplikace a software na míru", path: "/aplikace-na-miru",
       text: "Mobilní aplikace pro Android i iPhone, webové aplikace a interní systémy — když hotová krabice nestačí." },
   ],
+  // Vít, 2026-12-04: promote social media + ads as well; the main offer stays web + automation + apps
+  social: {
+    id: "socialni-site",
+    h2: "Sociální sítě a reklamy",
+    text: "Na web navážeme i to, co k němu přivádí zákazníky: správu firemních stránek na sociálních sítích a reklamní kampaně, které vedou zájemce na váš web nebo přihlášku. Pro autoškolu Učím se řídit dnes spravujeme facebookovou stránku i reklamy.",
+    ref: "/projekty/ucim-se-ridit-web-socialni-site-a-reklamy-pro-autoskolu",
+  },
   bonuses: [
     { title: "Klientská aplikace MYVE Portál", text: "Průběh projektu, týdenní zápisy a chat s přílohami na jednom místě — v telefonu i v počítači. Žádné hledání v e-mailech." },
     { title: "Správa a bezpečnost", text: "Údržbu, zabezpečení a prodloužení domény pokrývá měsíční paušál. Když se něco změní, napíšete a je to." },

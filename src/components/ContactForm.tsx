@@ -59,7 +59,7 @@ const followUpSchema = z
 type FollowUpValues = z.infer<typeof followUpSchema>;
 
 const fieldBase =
-  "bg-card/60 border-border/70 text-foreground placeholder:text-muted-foreground/70 focus-visible:ring-primary/50 focus-visible:border-primary/50 transition-colors";
+  "h-12 rounded-[10px] bg-card border-input text-foreground text-base placeholder:text-muted-foreground/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 focus-visible:border-foreground/40 transition-colors";
 
 const NEXT_STEPS = [
   "Přečteme si, co jste nám poslali, a podíváme se na váš byznys.",
@@ -183,7 +183,7 @@ const ThankYou = ({
               id="cf-followup"
               rows={3}
               placeholder="Např. „Máme e-shop s doplňky, objednávky přepisujeme ručně do účetnictví.“"
-              className={cn(fieldBase, "resize-none")}
+              className={cn(fieldBase, "h-auto min-h-[104px] py-3 resize-none")}
               {...register("message")}
             />
             {errors.message && <p className="text-xs text-primary">{errors.message.message}</p>}
@@ -199,7 +199,7 @@ const ThankYou = ({
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex items-center justify-center gap-2 rounded-full border border-border/70 bg-card/60 px-6 py-3 font-display text-sm font-semibold text-foreground transition-colors hover:border-primary/50 disabled:cursor-not-allowed disabled:opacity-70"
+              className="btn btn--md btn--outline"
             >
               {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               <span>{sending ? "Odesílám…" : "Doplnit"}</span>
@@ -212,8 +212,7 @@ const ThankYou = ({
         <button
           type="button"
           onClick={onDone}
-          className="inline-flex items-center justify-center gap-2 rounded-full px-8 py-4 font-display font-semibold text-primary-foreground transition-transform duration-300 hover:scale-[1.01] active:scale-[0.99]"
-          style={{ background: "var(--gradient-primary)" }}
+          className="btn btn--lg btn--filled"
         >
           Hotovo
         </button>
@@ -339,10 +338,10 @@ const ContactForm = ({ className, source, defaultGoal, onSubmitted, onDone }: Co
                     aria-checked={active}
                     onClick={() => field.onChange(active ? "" : goal)}
                     className={cn(
-                      "rounded-full border px-4 py-2 text-sm transition-colors",
+                      "min-h-11 rounded-[10px] border px-4 py-2 text-sm font-medium transition-colors duration-200",
                       active
-                        ? "border-primary bg-primary/15 text-foreground"
-                        : "border-border/70 bg-card/60 text-muted-foreground hover:border-primary/40 hover:text-foreground"
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-input bg-card text-muted-foreground hover:border-foreground/40 hover:text-foreground"
                     )}
                   >
                     {goal}
@@ -362,7 +361,7 @@ const ContactForm = ({ className, source, defaultGoal, onSubmitted, onDone }: Co
           id="cf-message"
           rows={3}
           placeholder="Pokud chcete, napište pár slov. Nemusíte nic vymýšlet, zjistíme to spolu."
-          className={cn(fieldBase, "resize-none")}
+          className={cn(fieldBase, "h-auto min-h-[104px] py-3 resize-none")}
           {...register("message")}
         />
       </div>
@@ -370,8 +369,7 @@ const ContactForm = ({ className, source, defaultGoal, onSubmitted, onDone }: Co
       <button
         type="submit"
         disabled={submitting}
-        className="group relative inline-flex w-full items-center justify-center gap-2 rounded-full px-8 py-4 font-display font-semibold text-primary-foreground transition-transform duration-300 hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
-        style={{ background: "var(--gradient-primary)" }}
+        className="btn btn--lg btn--filled w-full sm:w-auto"
       >
         {submitting ? (
           <>
@@ -381,7 +379,7 @@ const ContactForm = ({ className, source, defaultGoal, onSubmitted, onDone }: Co
         ) : (
           <>
             <span>Chci vědět, na čem jsem</span>
-            <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
+            <ArrowRight className="btn__arrow h-5 w-5" />
           </>
         )}
       </button>

@@ -87,12 +87,12 @@ const ProjectDetail = () => {
             <span className="text-sm font-medium">Zpět na projekty</span>
           </Link>
 
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
-            <p className="text-primary font-display font-medium text-xs tracking-[0.35em] uppercase mb-4">
+          <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            <p className="text-muted-foreground font-display font-semibold text-sm mb-4">
               {project.category === "app" ? "Aplikace" : "Web"}
             </p>
 
-            <h1 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold mb-6">{project.title}</h1>
+            <h1 className="t-hero text-foreground mb-6">{project.title}</h1>
 
             {project.description && (
               <p className="text-muted-foreground text-lg leading-relaxed mb-8 max-w-3xl">{project.description}</p>
@@ -103,8 +103,7 @@ const ProjectDetail = () => {
                 href={project.external_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-primary-foreground font-display font-semibold text-sm hover:opacity-90 transition-opacity mb-10"
-                style={{ background: "var(--gradient-primary)" }}
+                className="btn btn--lg btn--filled mb-10"
               >
                 <Globe className="w-4 h-4" />
                 {project.category === "app" ? "Otevřít aplikaci" : "Navštívit web"}
@@ -114,22 +113,22 @@ const ProjectDetail = () => {
           </motion.div>
 
           {project.image_url && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }} className="rounded-3xl overflow-hidden border border-border mb-12">
+            <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }} className="rounded-[12px] overflow-hidden bg-white mb-14">
               <img src={project.image_url} alt={project.title} className="w-full object-cover" />
             </motion.div>
           )}
 
           {project.result_text && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="rounded-2xl p-6 mb-12 border space-y-2" style={{ backgroundColor: "hsl(var(--primary) / 0.06)", borderColor: "hsl(var(--primary) / 0.2)" }}>
+            <motion.div initial={false} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="mb-14 space-y-3 border-l-[3px] pl-5" style={{ borderImage: "linear-gradient(180deg, var(--rb-coral), var(--rb-violet)) 1" }}>
               {project.result_text.split('\n').filter(Boolean).map((line, i) => (
-                <p key={i} className="text-primary font-display font-semibold text-lg">↗ {line.trim()}</p>
+                <p key={i} className="text-foreground font-display font-semibold text-lg sm:text-xl tracking-tight">{line.trim()}</p>
               ))}
             </motion.div>
           )}
 
           {project.detailed_description && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="mb-12">
-              <h2 className="font-display text-2xl font-bold mb-4">O projektu</h2>
+            <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="mb-12">
+              <h2 className="t-h3 text-foreground mb-4">O projektu</h2>
               <div
                 className="prose prose-neutral max-w-none text-muted-foreground prose-headings:text-foreground prose-headings:font-display prose-strong:text-foreground prose-a:text-primary"
                 dangerouslySetInnerHTML={{ __html: project.detailed_description }}
@@ -138,14 +137,13 @@ const ProjectDetail = () => {
           )}
 
           {steps.length > 0 && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mb-12">
-              <h2 className="font-display text-2xl font-bold mb-6">Jak jsme postupovali</h2>
+            <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }} className="mb-12">
+              <h2 className="t-h3 text-foreground mb-6">Jak jsme postupovali</h2>
               <div className="space-y-6">
                 {steps.map((step, i) => (
                   <div key={i} className="flex gap-5 items-start">
                     <div
-                      className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-white text-sm"
-                      style={{ background: "var(--gradient-primary)" }}
+                      className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-display font-bold text-background bg-foreground text-sm"
                     >
                       {i + 1}
                     </div>
@@ -169,12 +167,12 @@ const ProjectDetail = () => {
           )}
 
           {screenshots.length > 0 && (
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="mb-12">
-              <h2 className="font-display text-2xl font-bold mb-6">Galerie</h2>
+            <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="mb-12">
+              <h2 className="t-h3 text-foreground mb-6">Galerie</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 {screenshots.map((url, i) => (
-                  <button key={i} onClick={() => setSelectedImage(url)} aria-label={`Otevřít screenshot ${i + 1} projektu ${project.title}`} className="rounded-2xl overflow-hidden border border-border hover:border-primary/30 transition-colors cursor-pointer">
-                    <img src={url} alt={`Screenshot ${i + 1} projektu ${project.title}`} className="w-full aspect-video object-cover hover:scale-105 transition-transform duration-500" loading="lazy" />
+                  <button key={i} onClick={() => setSelectedImage(url)} aria-label={`Otevřít screenshot ${i + 1} projektu ${project.title}`} className="rounded-[10px] overflow-hidden bg-white transition-transform duration-300 hover:-translate-y-0.5 cursor-zoom-in">
+                    <img src={url} alt={`Screenshot ${i + 1} projektu ${project.title}`} className="w-full aspect-video object-cover object-top" loading="lazy" />
                   </button>
                 ))}
               </div>

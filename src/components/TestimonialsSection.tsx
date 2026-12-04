@@ -38,7 +38,7 @@ const TestimonialsSection = () => {
           transition={{ duration: 0.6 }}
           className="max-w-3xl mb-14 lg:mb-20"
         >
-          <p className="text-primary font-display font-medium text-xs tracking-[0.3em] uppercase mb-5">
+          <p className="text-muted-foreground font-display font-semibold text-sm mb-5">
             Reference
           </p>
           <h2 className="display-type text-[clamp(1.8rem,4.5vw,3.6rem)] text-foreground normal-case">

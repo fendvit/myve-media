@@ -22,8 +22,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["Archivo", "sans-serif"],
-        body: ["DM Sans", "sans-serif"],
+        // the portal sets Archivo / DM Sans in index.css, the public site Schibsted Grotesk in site.css
+        display: ["var(--font-display)", "sans-serif"],
+        body: ["var(--font-body)", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",

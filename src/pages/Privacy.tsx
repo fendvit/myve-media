@@ -16,7 +16,7 @@ const Privacy = () => {
         <h1 className="font-display text-4xl md:text-5xl font-bold mb-8 text-gradient">
           Zásady ochrany osobních údajů (GDPR)
         </h1>
-        <p className="text-sm text-muted-foreground -mt-4 mb-8">Aktualizováno 15. 10. 2026 · <Link to="/pravni-informace#cookies" className="hover:text-primary">Cookies a právní informace</Link></p>
+        <p className="text-sm text-muted-foreground -mt-4 mb-8">Aktualizováno 15. 10. 2026 · <Link to="/pravni-informace#cookies" className="hover:text-foreground">Cookies a právní informace</Link></p>
 
         <div className="space-y-6 text-foreground/90 leading-relaxed">
           <p>

@@ -13,6 +13,21 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- the public site's one family (src/site.css); latin-ext carries the Czech accents -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+    <meta name="theme-color" content="#f5f4f0">
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('myve-theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var d = document.documentElement, bg = t === 'dark' ? '#0e0c12' : '#f5f4f0';
+        d.setAttribute('data-theme', t);
+        d.style.setProperty('--pre-bg', bg);
+        var m = document.querySelector('meta[name="theme-color"]');
+        if (m) m.setAttribute('content', bg);
+      })();
+    </script>
 
     <!-- Vercel Web Analytics. Funnel events are sent via src/lib/track.ts;
          enable "Web Analytics" on the Vercel project for the script to exist. -->
