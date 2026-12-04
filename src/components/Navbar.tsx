@@ -62,7 +62,7 @@ const Navbar = () => {
       <nav
         aria-label="Hlavní navigace"
         className={cn(
-          "vt-nav fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-300",
+          "vt-nav right-scroll-bar-position fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-300",
           solid ? "bg-[rgb(var(--paper-rgb)/0.86)] backdrop-blur-xl shadow-[0_1px_0_hsl(var(--border))]" : "bg-transparent",
         )}
       >
