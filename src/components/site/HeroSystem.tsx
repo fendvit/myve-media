@@ -4,23 +4,23 @@ import { ArrowRight } from "lucide-react";
 import ConsultationDialog from "@/components/ConsultationDialog";
 import CallLink from "@/components/CallLink";
 import GradientRimButton from "@/components/ui/GradientRimButton";
-import SystemScene, { SYSTEM_STATES } from "@/components/site/SystemScene";
+import EcoStage from "@/components/site/eco/EcoStage";
+import { ECO_STATES, SAMPLES, T } from "@/components/site/eco/ecoData";
 import Ribbon from "@/components/site/Ribbon";
 import { cn } from "@/lib/utils";
 
-const DWELL = 3800; // ms each part of the system stays on the frame
-
 /**
- * First screen. In 8 seconds on a phone: what MYVE does (the whole system, in one sentence),
- * the two ways to reach them, and the frame already turning from a web into an automation.
- * No intro, no preloader: the text is there at once, motion runs while it is readable.
+ * First screen. Left: what MYVE does (the whole system, in one sentence), care after launch,
+ * Konzultace + Zavolat — the words are there at once. Right (rebuilt 2026-12-04 night from
+ * Vít's „One Connected Digital Ecosystem“ brief): one dominant app window with one inquiry
+ * travelling through it — from the customer, through the part picked below, to a phone.
  */
 const HeroSystem = () => {
-  const reduced = useReducedMotion();
+  const reduced = !!useReducedMotion();
   const [active, setActive] = useState(0);
-  const [settled, setSettled] = useState(true);
+  const [step, setStep] = useState(reduced ? 5 : 0);
+  const [pass, setPass] = useState(0); // one inquiry per pass; also restarts the progress bar
   const [visible, setVisible] = useState(true);
-  const [cycle, setCycle] = useState(0); // restarts the progress bar
   const ref = useRef<HTMLElement>(null);
 
   // pause when the hero is off screen or the tab is hidden
@@ -37,26 +37,39 @@ const HeroSystem = () => {
     };
   }, []);
 
+  // one pass: trigger → into the window → the window works → out to the phone → next part
   useEffect(() => {
-    if (reduced || !visible) return;
-    const id = window.setTimeout(() => go((active + 1) % SYSTEM_STATES.length), DWELL);
-    return () => window.clearTimeout(id);
-  }, [active, visible, reduced, cycle]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (reduced) return setStep(5);
+    if (!visible) return;
+    setStep(0);
+    const at = (ms: number, fn: () => void) => window.setTimeout(fn, ms);
+    const ids = [
+      at(T.pulseIn, () => setStep(1)),
+      at(T.work, () => setStep(2)),
+      at(T.done, () => setStep(3)),
+      at(T.pulseOut, () => setStep(4)),
+      at(T.delivered, () => setStep(5)),
+      at(T.dwell, () => go((active + 1) % ECO_STATES.length)),
+    ];
+    return () => ids.forEach(clearTimeout);
+  }, [active, pass, visible, reduced]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const go = (i: number) => {
     setActive(i);
-    setCycle((c) => c + 1);
-    setSettled(false);
-    window.setTimeout(() => setSettled(true), reduced ? 0 : 950);
+    setStep(reduced ? 5 : 0);
+    setPass((p) => p + 1);
   };
+
+  const sample = SAMPLES[pass % SAMPLES.length];
+  const running = !reduced && visible;
 
   return (
     <section ref={ref} id="hero" className="relative overflow-hidden">
-      {/* the ribbon runs level behind the device and out on the right (calmer angle since 2026-12-04 evening) */}
+      {/* the ribbon runs level behind the system and out on the right */}
       <Ribbon className="inset-x-0 top-[50%] bottom-0 lg:top-0 lg:left-[40%] ribbon--fade-left" angle={-6} top={60} />
 
-      <div className="relative container mx-auto px-4 sm:px-6 lg:px-12 pt-[5.5rem] sm:pt-28 lg:pt-28 pb-14 lg:pb-16 lg:min-h-[min(100svh,980px)] lg:flex lg:flex-col lg:justify-center">
-        <div className="grid lg:grid-cols-[minmax(0,1.02fr)_minmax(0,1fr)] gap-8 lg:gap-14 items-center">
+      <div className="relative container mx-auto px-4 sm:px-6 lg:px-12 pt-[5.5rem] sm:pt-28 lg:pt-24 pb-14 lg:pb-12 lg:min-h-[min(100svh,980px)] lg:flex lg:flex-col lg:justify-center">
+        <div className="grid lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-10 lg:gap-12 items-center">
           <div className="max-w-[40rem]">
             <h1 className="t-hero text-foreground">
               Postavíme vaší firmě web, automatizace i&nbsp;aplikace jako jeden propojený systém
@@ -75,16 +88,14 @@ const HeroSystem = () => {
             </div>
           </div>
 
-          <div>
-            <div className="relative mx-auto w-full max-w-[36rem] aspect-[1.02] sm:aspect-[1.25] lg:aspect-[1.08]">
-              <SystemScene active={active} settled={settled} />
-            </div>
+          <div className="mx-auto w-full max-w-[40rem] lg:max-w-none">
+            <EcoStage active={active} step={step} sample={sample} sweepKey={pass} reduced={reduced} />
 
-            {/* the four parts; the bar under the current one shows when the frame moves on */}
-            <div className="mx-auto max-w-[36rem] mt-5 lg:mt-7">
+            {/* the four parts; picking one changes what the system shows */}
+            <div className="mt-6 lg:mt-7">
               {/* columns sized to the words, so „Automatizace“ never runs into „Aplikace“ on a 320 px phone */}
               <div role="tablist" aria-label="Části systému" className="grid grid-cols-[0.75fr_1.55fr_1.1fr_0.75fr] gap-2 sm:gap-3">
-                {SYSTEM_STATES.map((s, i) => (
+                {ECO_STATES.map((s, i) => (
                   <button
                     key={s.key}
                     role="tab"
@@ -92,18 +103,18 @@ const HeroSystem = () => {
                     onClick={() => go(i)}
                     className={cn(
                       "group text-left min-h-11 pt-2.5 font-display text-[13px] sm:text-[15px] font-semibold tracking-tight transition-colors",
-                      i === active ? "text-foreground" : "text-muted-foreground",
+                      i === active ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     <span className="block h-[3px] rounded-full bg-[rgb(var(--ink-rgb)/0.1)] overflow-hidden">
                       <span
-                        key={i === active ? `on-${cycle}` : "off"}
+                        key={i === active ? `on-${pass}` : "off"}
                         className="block h-full origin-left"
                         style={{
-                          background: "var(--ribbon)",
-                          transform: `scaleX(${i === active ? (reduced || !visible ? 1 : 0) : i < active ? 1 : 0})`,
+                          background: "var(--ink)",
+                          transform: `scaleX(${i === active ? (running ? 0 : 1) : i < active ? 1 : 0})`,
                           opacity: i < active ? 0.35 : 1,
-                          animation: i === active && !reduced && visible ? `hero-bar ${DWELL}ms linear forwards` : undefined,
+                          animation: i === active && running ? `hero-bar ${T.dwell}ms linear forwards` : undefined,
                         }}
                       />
                     </span>
@@ -112,7 +123,7 @@ const HeroSystem = () => {
                 ))}
               </div>
               <p className="mt-2 text-[13px] sm:text-sm text-muted-foreground min-h-[2.6em] sm:min-h-0" aria-live="polite">
-                {SYSTEM_STATES[active].caption}
+                {ECO_STATES[active].caption}
               </p>
             </div>
           </div>
