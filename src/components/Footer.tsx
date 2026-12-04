@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import ThemeToggle from "@/components/site/ThemeToggle";
 
 // Real links (services, firm, socials), the seat and contact (NAP for local SEO), the legal row,
 // and the MYVE wordmark in the ribbon's colours, so big the footer cuts it off.
@@ -69,10 +70,11 @@ const Footer = () => (
 
       <div className="mt-16 lg:mt-24 flex flex-col md:flex-row md:items-center justify-between gap-4 text-sm text-[rgb(245_244_240/0.6)]">
         <p className="font-display">© {new Date().getFullYear()} MYVE — Making You Visible Everywhere</p>
-        <nav aria-label="Právní informace" className="flex flex-wrap gap-x-6 -my-2">
+        <nav aria-label="Právní informace" className="flex flex-wrap items-center gap-x-6 -my-2">
           <Link to="/zasady-ochrany-osobnich-udaju" className={LINK}>Ochrana osobních údajů</Link>
           <Link to="/pravni-informace" className={LINK}>Právní informace</Link>
           <Link to="/pravni-informace#cookies" className={LINK}>Cookies</Link>
+          <ThemeToggle className="text-[rgb(245_244_240/0.6)] hover:text-[rgb(245_244_240/0.9)] transition-colors" />
         </nav>
       </div>
     </div>

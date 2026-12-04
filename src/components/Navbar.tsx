@@ -8,7 +8,6 @@ import GradientRimButton from "@/components/ui/GradientRimButton";
 import { BUSINESS } from "@/seo/content";
 import { FUNNEL_EVENTS, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
-import ThemeToggle from "@/components/site/ThemeToggle";
 
 const NAV: { label: string; href: string }[] = [
   { label: "Služby", href: "/sluzby" },
@@ -90,7 +89,7 @@ const Navbar = () => {
                 </a>
               );
             })}
-            <ThemeToggle className="ml-1 mr-2" />
+            <span className="w-3" />
             <ConsultationDialog source="navbar">
               <GradientRimButton as="button" variant="filled" size="md">
                 Konzultace zdarma
@@ -99,7 +98,6 @@ const Navbar = () => {
           </div>
 
           <div className="lg:hidden flex items-center gap-1 -mr-2">
-            <ThemeToggle />
             <a
               href={`tel:${BUSINESS.phone}`}
               onClick={() => track(FUNNEL_EVENTS.callClick, { source: "navbar-mobile-icon" })}

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * One light ↔ dark switch (2026-12-04, Vít: „try to do a dark mode“). Follows the system until
+ * One light ↔ dark switch, small and quiet in the footer (Vít, 2026-12-04: not in the header,
+ * „nenápadné“ in the patička; normally the site simply follows the browser). Follows the system until
  * the visitor picks; the pick is remembered. The theme is set before the first paint by the
  * script in index.html, so a dark-mode visitor never sees the paper flash. The icon swaps
  * sun ↔ moon with a turn; the page fades its colours for 0.45 s (.theme-fade in site.css).
@@ -62,14 +63,14 @@ const ThemeToggle = ({ className }: { className?: string }) => {
       type="button"
       onClick={toggle}
       aria-label={dark ? "Přepnout na světlý vzhled" : "Přepnout na tmavý vzhled"}
-      title={dark ? "Světlý vzhled" : "Tmavý vzhled"}
-      className={cn("relative inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground", className)}
+      className={cn("group inline-flex min-h-11 items-center gap-2 py-2 text-sm", className)}
     >
+      <span className="relative inline-flex h-[18px] w-[18px] items-center justify-center">
       {/* sun */}
       <svg
         viewBox="0 0 24 24"
         aria-hidden
-        className="absolute w-[19px] h-[19px] transition-[transform,opacity] duration-500 ease-[cubic-bezier(.65,0,.35,1)]"
+        className="absolute w-[16px] h-[16px] transition-[transform,opacity] duration-500 ease-[cubic-bezier(.65,0,.35,1)]"
         style={{ opacity: dark ? 1 : 0, transform: dark ? "rotate(0deg) scale(1)" : "rotate(-90deg) scale(.5)" }}
         fill="none"
         stroke="currentColor"
@@ -83,7 +84,7 @@ const ThemeToggle = ({ className }: { className?: string }) => {
       <svg
         viewBox="0 0 24 24"
         aria-hidden
-        className="absolute w-[18px] h-[18px] transition-[transform,opacity] duration-500 ease-[cubic-bezier(.65,0,.35,1)]"
+        className="absolute w-[15px] h-[15px] transition-[transform,opacity] duration-500 ease-[cubic-bezier(.65,0,.35,1)]"
         style={{ opacity: dark ? 0 : 1, transform: dark ? "rotate(90deg) scale(.5)" : "rotate(0deg) scale(1)" }}
         fill="none"
         stroke="currentColor"
@@ -92,6 +93,8 @@ const ThemeToggle = ({ className }: { className?: string }) => {
       >
         <path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1Z" />
       </svg>
+      </span>
+      <span className="underline-offset-4 decoration-current/40 group-hover:underline">{dark ? "Světlý vzhled" : "Tmavý vzhled"}</span>
     </button>
   );
 };
