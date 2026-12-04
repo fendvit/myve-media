@@ -37,7 +37,7 @@ const NotFound = () => {
             <li key={l.to}>
               <Link
                 to={l.to}
-                className="flex min-h-[52px] items-center justify-between rounded-xl border border-border px-5 py-3 text-foreground hover:border-primary hover:text-primary transition-colors"
+                className="flex min-h-[52px] items-center justify-between rounded-xl border border-border px-5 py-3 text-foreground hover:border-primary hover:text-foreground transition-colors"
               >
                 {l.label}
                 <span aria-hidden>→</span>

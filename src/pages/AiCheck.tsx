@@ -14,7 +14,7 @@ import type { Result } from "@/lib/aiCheck";
 // /ai-kontrola-webu — public lead magnet: URL → score 0–100 (api/ai-check.ts, engine src/lib/aiCheck.ts)
 // → e-mail only after the result is shown. Words in src/seo/content.ts (AI_CHECK), shared with the
 // static HTML from scripts/prerender.ts. Formal company tone (OS rule 12).
-const H2 = "display-type text-foreground text-[clamp(1.8rem,4vw,3rem)] normal-case mb-8";
+const H2 = "t-h2 text-foreground mb-8";
 const fade = { initial: { opacity: 0, y: 24 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-80px" }, transition: { duration: 0.5 } };
 const field = "w-full h-14 rounded-xl border border-border bg-card px-4 text-base text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-2 focus:ring-primary/60 focus:border-primary/60";
 
@@ -93,7 +93,7 @@ function ReportForm({ url, score }: { url: string; score: number }) {
           <span>Poslat výsledek na e-mail</span>
         </GradientRimButton>
         <p className="text-xs text-muted-foreground leading-relaxed sm:max-w-xs">
-          E-mail použijeme jen k odeslání výsledku a k jedné navazující zprávě. <Link to="/zasady-ochrany-osobnich-udaju" className="underline underline-offset-2 hover:text-primary">Ochrana osobních údajů</Link>
+          E-mail použijeme jen k odeslání výsledku a k jedné navazující zprávě. <Link to="/zasady-ochrany-osobnich-udaju" className="underline underline-offset-2 hover:text-foreground">Ochrana osobních údajů</Link>
         </p>
       </div>
     </form>
@@ -102,7 +102,7 @@ function ReportForm({ url, score }: { url: string; score: number }) {
 
 function ResultView({ r }: { r: Result }) {
   return (
-    <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="space-y-8" data-testid="ai-result">
+    <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="space-y-8" data-testid="ai-result">
       <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-6 sm:gap-8">
         <Ring score={r.score} />
         <div className="text-center sm:text-left min-w-0">
@@ -113,7 +113,7 @@ function ResultView({ r }: { r: Result }) {
       </div>
 
       {r.fixes.length > 0 && (
-        <div className="rounded-3xl border border-primary/25 bg-primary/[0.04] p-6 sm:p-8">
+        <div className="rounded-3xl border border-border bg-card p-6 sm:p-8">
           <h3 className="font-display font-semibold text-foreground text-xl mb-5">Co opravit nejdřív</h3>
           <ol className="space-y-4">
             {r.fixes.slice(0, 6).map((f, i) => (
@@ -233,11 +233,11 @@ const AiCheck = () => {
       <main>
         <section className="relative pt-32 pb-12 lg:pt-44 lg:pb-16 overflow-hidden">
           <div className="container mx-auto px-6 lg:px-12 max-w-4xl">
-            <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}
+            <motion.h1 initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.1 }}
               className="display-type text-foreground text-[clamp(2.2rem,6vw,5rem)] leading-[1.04] normal-case">{AI_CHECK.h1}</motion.h1>
-            <motion.p initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}
+            <motion.p initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}
               className="text-muted-foreground text-lg md:text-xl leading-relaxed mt-6 max-w-3xl">{AI_CHECK.lead}</motion.p>
-            <motion.form onSubmit={run} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }}
+            <motion.form onSubmit={run} noValidate initial={false} animate={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }}
               className="mt-10 flex flex-col sm:flex-row gap-3" data-testid="ai-check-form">
               <label htmlFor="ai-url" className="sr-only">Adresa webu</label>
               <input id="ai-url" type="text" inputMode="url" autoComplete="url" autoCapitalize="none" spellCheck={false}

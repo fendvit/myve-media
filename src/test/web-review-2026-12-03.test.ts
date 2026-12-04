@@ -13,7 +13,9 @@ describe("#2 no unstyled text flash before the app starts", () => {
     const painted = style.split("<noscript>")[0];
     expect(painted).toContain(".seo-static{position:absolute;width:1px;height:1px");
     expect(painted).toContain("clip:rect(0 0 0 0)");
-    expect(painted).toContain("html,body{background:#09090b}");
+    // the background the page has before the app paints = the site's own (paper since 2026-12-04)
+    expect(painted).toContain("html,body{background:#f5f4f0}");
+    expect(read("src/site.css")).toContain("--background: 48 17% 95%;      /* #F5F4F0 */");
     expect(style).toContain("<noscript><style>.seo-static{position:static");
   });
 });
@@ -57,48 +59,59 @@ describe("#3 a new page opens at its top", () => {
   });
 });
 
-// Measured on the live site 2026-12-03: AUTOMATIZACE in .display-type is 367 px wide at 38.4 px,
-// i.e. 0.80 em per letter. A title fits when 12 letters × 0.8 em ≤ its column.
-const EM_PER_LETTER = 0.8;
+// #4 was measured on the old uppercase Archivo (AUTOMATIZACE = 0.80 em per letter). Since the rehaul
+// (2026-12-04) every heading is sentence-case Schibsted Grotesk: measured ~0.56 em per letter for
+// „Automatizace“, so 0.62 keeps a margin. A heading fits when its longest word × 0.62 em ≤ its column.
+const EM_PER_LETTER = 0.62;
 const clampPx = (expr: string, vw: number) => {
   const [min, mid, max] = expr.split(",").map((s) => s.trim());
   const px = (v: string) => (v.endsWith("rem") ? parseFloat(v) * 16 : (parseFloat(v) * vw) / 100);
   return Math.min(Math.max(px(mid), px(min)), px(max));
 };
+const siteCss = () => read("src/site.css");
+const heroSize = (vw: number) => {
+  const css = siteCss();
+  const base = css.match(/\.t-hero \{[^}]*font-size: clamp\(([^)]+)\)/)![1];
+  const desk = css.match(/@media \(min-width: 1024px\) \{ \.t-hero \{ font-size: clamp\(([^)]+)\)/)![1];
+  return clampPx(vw >= 1024 ? desk : base, vw);
+};
+const longestWord = (s: string) => Math.max(...s.split(/[\s—–-]+/).map((w) => w.replace(/[^\p{L}]/gu, "").length));
 
 describe("#4 long titles stay inside the screen", () => {
-  it("pillar title AUTOMATIZACE fits its column on phones (320, 390) and desktop (768–1920)", () => {
-    const src = read("src/components/PillarsSection.tsx");
-    const phone = src.match(/<h3 className="display-type[^"]*?text-\[clamp\(([^)]+)\)\]/)![1];
-    const desk = src.match(/md:text-\[clamp\(([^)]+)\)\][^"]*leading-\[1\.04\] mt-3/)![1];
-    for (const vw of [320, 390]) expect(12 * EM_PER_LETTER * clampPx(phone, vw)).toBeLessThanOrEqual(vw - 88); // left-16 right-6
-    for (const vw of [768, 1024, 1440, 1920])
-      expect(12 * EM_PER_LETTER * clampPx(desk, vw)).toBeLessThanOrEqual(Math.min(44 * 16, 0.46 * vw));
+  it("every service page H1 and the home H1 fit their column at 320–1920 (t-hero)", async () => {
+    const { SERVICES } = await import("@/seo/content");
+    const home = read("src/components/site/HeroSystem.tsx").match(/<h1 className="t-hero[^"]*">([^<]+)<\/h1>/)![1];
+    const titles = [home.replace(/&nbsp;/g, " "), ...SERVICES.map((s) => s.h1)];
+    for (const t of titles)
+      for (const vw of [320, 390, 768, 1024, 1440, 1920]) {
+        const col = vw < 640 ? vw - 32 : Math.min(vw - 48, 1400 - 96) * (vw >= 1024 ? 0.5 : 1);
+        expect(longestWord(t) * EM_PER_LETTER * heroSize(vw), `${t} @${vw}`).toBeLessThanOrEqual(col);
+      }
   });
 
-  it("service page H1 (… AUTOMATIZACE) fits the container at 320–1920", () => {
-    const src = read("src/pages/ServicePage.tsx");
-    const h1 = src.match(/display-type text-foreground text-\[clamp\(([^)]+)\)\] leading-\[1\.04\]">\{data\.h1\}/)![1];
-    // tailwind container: 2rem padding below lg, max 1400 px; the H1 column is max-w-5xl (64rem)
-    for (const vw of [320, 390, 768, 1440, 1920]) {
-      const col = Math.min(vw - 48, 1400 - 96, 64 * 16);
-      expect(12 * EM_PER_LETTER * clampPx(h1, vw)).toBeLessThanOrEqual(col);
-    }
+  it("ServicePage puts data.h1 on the t-hero scale (no fixed oversized clamp)", () => {
+    expect(read("src/pages/ServicePage.tsx")).toMatch(/className="t-hero text-foreground"[^>]*>\{data\.h1\}/);
   });
 });
 
 describe("#6 Czech accents on capitals don't touch the line above", () => {
-  it(".display-type and its multi-line headings use line-height ≥ 1", () => {
+  it(".display-type and the new heading classes use line-height ≥ 1", () => {
     expect(read("src/index.css")).toMatch(/\.display-type \{[^}]*line-height: 1\.04;/);
-    for (const f of ["src/pages/ServicePage.tsx", "src/pages/Services.tsx", "src/pages/Blog.tsx", "src/pages/AiCheck.tsx", "src/components/PortalSection.tsx"])
+    const css = siteCss();
+    for (const cls of ["t-hero", "t-h2", "t-h3"]) {
+      const lh = parseFloat(css.match(new RegExp(`\\.${cls} \\{[^}]*line-height: ([0-9.]+);`))![1]);
+      expect(lh, cls).toBeGreaterThanOrEqual(1);
+    }
+    for (const f of ["src/pages/ServicePage.tsx", "src/pages/Services.tsx", "src/pages/Blog.tsx", "src/pages/AiCheck.tsx"])
       expect(read(f)).not.toMatch(/display-type[^"]*leading-\[0\.9/);
   });
 });
 
-describe("#5 Všechny projekty no longer covers the last project on a phone", () => {
-  it("the floating button is desktop-only; phones get the link next to the heading", () => {
-    const src = read("src/components/WorkSection.tsx");
-    expect(src).toContain('className="absolute bottom-8 inset-x-0 z-20 hidden md:flex justify-center"');
-    expect(src).toMatch(/md:hidden pointer-events-auto[^"]*"\s*>\s*Všechny projekty/);
+describe("#5 Všechny projekty no longer covers a project on a phone", () => {
+  it("the link sits in the section header flow, never floating over the pictures", () => {
+    const src = read("src/components/site/WorkScatter.tsx");
+    expect(src).toMatch(/<h2 id="work-h"[^>]*>Naše práce<\/h2>\s*<Link to="\/projekty" className="link-arrow text-base">\s*Všechny projekty/);
+    // only one „Všechny projekty“ on the page: no second, floating copy
+    expect(src.match(/Všechny projekty/g)?.length).toBe(1);
   });
 });

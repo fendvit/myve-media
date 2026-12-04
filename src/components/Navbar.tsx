@@ -1,174 +1,185 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import logoMyve from "@/assets/logo-myve.png";
+import { ArrowRight, Phone } from "lucide-react";
+import logoMyve from "@/assets/logo-myve-crop.png";
 import ConsultationDialog from "@/components/ConsultationDialog";
 import GradientRimButton from "@/components/ui/GradientRimButton";
+import { BUSINESS } from "@/seo/content";
+import { FUNNEL_EVENTS, track } from "@/lib/track";
+import { cn } from "@/lib/utils";
 
-const allNavLinks: { label: string; href: string; type?: "route" }[] = [
-  { label: "Služby", href: "/sluzby", type: "route" },
-  { label: "Automatizace", href: "/automatizace-pro-firmy", type: "route" },
-  { label: "Projekty", href: "/projekty", type: "route" },
-  { label: "Jak to děláme", href: "/jak-to-delame", type: "route" },
-  { label: "AI kontrola webu", href: "/ai-kontrola-webu", type: "route" },
-  { label: "Reference", href: "#references" },
-  { label: "O nás", href: "#about" },
+const NAV: { label: string; href: string }[] = [
+  { label: "Služby", href: "/sluzby" },
+  { label: "Automatizace", href: "/automatizace-pro-firmy" },
+  { label: "Projekty", href: "/projekty" },
+  { label: "Jak to děláme", href: "/jak-to-delame" },
+  { label: "AI kontrola webu", href: "/ai-kontrola-webu" },
 ];
 
-/** The one ask, one click away from anywhere on the site. */
-const NavCta = ({ source, onClick }: { source: string; onClick?: () => void }) => (
-  <ConsultationDialog source={source}>
-    <GradientRimButton as="button" variant="filled" size="md" onClick={onClick}>
-      Konzultace zdarma
-    </GradientRimButton>
-  </ConsultationDialog>
-);
-
+/**
+ * Header: logo, five links, the one ask. Clear over the hero, paper + hairline once the page
+ * moves. On a phone: logo, a call button, the menu; the menu slides down as the same surface
+ * as the header, links following, the page dimmed behind it.
+ */
 const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
 
-  // The references section only renders once there are testimonials, so the
-  // anchor would scroll nowhere while the table is empty.
-  const { data: hasTestimonials } = useQuery({
-    queryKey: ["testimonials-exist"],
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from("testimonials")
-        .select("id", { count: "exact", head: true })
-        .eq("visible", true);
-      if (error) throw error;
-      return (count ?? 0) > 0;
-    },
-  });
-
-  const navLinks = allNavLinks.filter(
-    (link) => link.href !== "#references" || hasTestimonials
-  );
-
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, link: { href: string; type?: string }) => {
-    e.preventDefault();
-    setMobileOpen(false);
-    if (link.type === "route") {
-      navigate(link.href);
-      return;
-    }
-    const id = link.href.replace("#", "");
-    if (location.pathname !== "/") {
-      navigate("/#" + id);
-    } else {
-      const el = document.getElementById(id);
-      if (el) {
-        if (window.__lenis) window.__lenis.scrollTo(el);
-        else el.scrollIntoView({ behavior: "smooth" });
-      } else {
-        window.location.hash = id;
-      }
-    }
-  };
+  useEffect(() => setOpen(false), [location.pathname]);
 
-  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const go = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
-    setMobileOpen(false);
-    if (location.pathname !== "/") {
-      navigate("/");
-    } else {
+    setOpen(false);
+    if (href === location.pathname) {
       if (window.__lenis) window.__lenis.scrollTo(0);
       else window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
     }
+    navigate(href);
   };
 
-  return (
-    <motion.nav
-      className={`vt-nav fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        scrolled ? "bg-background/85 backdrop-blur-xl border-b border-border shadow-sm" : ""
-      }`}
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.6 }}
-    >
-      <div className="container mx-auto px-6 lg:px-12 flex items-center justify-between h-16 lg:h-20">
-        <a href="/" onClick={handleLogoClick} className="flex items-center">
-          <img src={logoMyve} alt="Logo MYVE" className="h-16 md:h-20 lg:h-32 w-auto" />
-        </a>
+  const solid = scrolled || open;
 
-        {/* Desktop nav */}
-        <div className="hidden lg:flex items-center gap-7">
-          {navLinks.map((link) => (
+  return (
+    <>
+      <nav
+        aria-label="Hlavní navigace"
+        className={cn(
+          "vt-nav fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-300",
+          solid ? "bg-[rgb(245_244_240/0.86)] backdrop-blur-xl shadow-[0_1px_0_rgb(22_18_29/0.08)]" : "bg-transparent",
+        )}
+      >
+        <div className="container mx-auto px-4 sm:px-6 lg:px-12 h-16 lg:h-[76px] flex items-center justify-between gap-6">
+          <a href="/" onClick={(e) => go(e, "/")} className="flex items-center shrink-0 min-h-11" aria-label="MYVE, úvodní stránka">
+            <img src={logoMyve} alt="MYVE" width={310} height={65} className="h-[26px] lg:h-[30px] w-auto" />
+          </a>
+
+          <div className="hidden lg:flex items-center gap-1">
+            {NAV.map((l) => {
+              const here = location.pathname === l.href;
+              return (
+                <a
+                  key={l.href}
+                  href={l.href}
+                  onClick={(e) => go(e, l.href)}
+                  aria-current={here ? "page" : undefined}
+                  className={cn(
+                    "px-3 py-2 rounded-md text-[15px] font-medium transition-colors",
+                    here ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {l.label}
+                </a>
+              );
+            })}
+            <span className="w-3" />
+            <ConsultationDialog source="navbar">
+              <GradientRimButton as="button" variant="filled" size="md">
+                Konzultace zdarma
+              </GradientRimButton>
+            </ConsultationDialog>
+          </div>
+
+          <div className="lg:hidden flex items-center gap-1 -mr-2">
             <a
-              key={link.href}
-              href={link.type === "route" ? link.href : "/" + link.href}
-              onClick={(e) => handleNavClick(e, link)}
-              className="text-muted-foreground hover:text-foreground text-sm font-medium whitespace-nowrap transition-colors relative group"
+              href={`tel:${BUSINESS.phone}`}
+              onClick={() => track(FUNNEL_EVENTS.callClick, { source: "navbar-mobile-icon" })}
+              aria-label={`Zavolat ${BUSINESS.phoneDisplay}`}
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground"
             >
-              {link.label}
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 rounded-full bg-primary group-hover:w-full transition-all duration-300" />
+              <Phone className="w-[18px] h-[18px]" aria-hidden />
             </a>
-          ))}
-          <NavCta source="navbar" />
+            <button
+              type="button"
+              onClick={() => setOpen((o) => !o)}
+              aria-label={open ? "Zavřít menu" : "Otevřít menu"}
+              aria-expanded={open}
+              aria-controls="mobile-menu"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full text-foreground"
+            >
+              <span className="relative block w-5 h-3">
+                <span className={cn("absolute left-0 right-0 h-[2px] rounded bg-current transition-transform duration-300", open ? "top-[5px] rotate-45" : "top-0")} />
+                <span className={cn("absolute left-0 right-0 h-[2px] rounded bg-current transition-transform duration-300", open ? "top-[5px] -rotate-45" : "top-[10px]")} />
+              </span>
+            </button>
+          </div>
         </div>
 
-        {/* Mobile toggle */}
-        {/* 44×44 hit area (UX-004); the icon keeps its size */}
-        <button
-          className="lg:hidden text-foreground -mr-2.5 inline-flex h-11 w-11 items-center justify-center"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          aria-label={mobileOpen ? "Zavřít menu" : "Otevřít menu"}
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-menu"
-        >
-          <div className="space-y-1.5">
-            <span
-              className={`block w-6 h-0.5 bg-foreground transition-transform ${mobileOpen ? "rotate-45 translate-y-2" : ""}`}
-            />
-            <span className={`block w-6 h-0.5 bg-foreground transition-opacity ${mobileOpen ? "opacity-0" : ""}`} />
-            <span
-              className={`block w-6 h-0.5 bg-foreground transition-transform ${mobileOpen ? "-rotate-45 -translate-y-2" : ""}`}
-            />
-          </div>
-        </button>
-      </div>
-
-      {/* Mobile menu */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            id="mobile-menu"
-            className="lg:hidden bg-background/95 backdrop-blur-xl border-b border-border"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <div className="container mx-auto px-6 py-4 flex flex-col gap-1">
-              {navLinks.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.type === "route" ? link.href : "/" + link.href}
-                  className="text-muted-foreground hover:text-foreground text-base font-medium transition-colors py-2.5"
-                  onClick={(e) => handleNavClick(e, link)}
-                >
-                  {link.label}
-                </a>
-              ))}
-              <div className="pt-4">
-                <NavCta source="navbar-mobile" onClick={() => setMobileOpen(false)} />
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              id="mobile-menu"
+              className="lg:hidden overflow-hidden"
+              initial={{ height: 0 }}
+              animate={{ height: "auto" }}
+              exit={{ height: 0 }}
+              transition={{ duration: 0.4, ease: [0.65, 0, 0.35, 1] }}
+            >
+              <div className="container mx-auto px-4 sm:px-6 pt-2 pb-6">
+                <ul>
+                  {[{ label: "Úvod", href: "/" }, ...NAV, { label: "Blog", href: "/blog" }].map((l, i) => (
+                    <motion.li
+                      key={l.href}
+                      initial={{ opacity: 0, y: -8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.3, delay: 0.05 + i * 0.035 }}
+                    >
+                      <a
+                        href={l.href}
+                        onClick={(e) => go(e, l.href)}
+                        aria-current={location.pathname === l.href ? "page" : undefined}
+                        className="flex items-center justify-between py-3 font-display text-[1.35rem] font-semibold tracking-tight text-foreground active:opacity-60"
+                      >
+                        {l.label}
+                        <ArrowRight className="w-4 h-4 text-muted-foreground" aria-hidden />
+                      </a>
+                    </motion.li>
+                  ))}
+                </ul>
+                <div className="mt-5">
+                  <ConsultationDialog source="navbar-mobile">
+                    <GradientRimButton as="button" variant="filled" size="lg" className="w-full">
+                      Konzultace zdarma
+                    </GradientRimButton>
+                  </ConsultationDialog>
+                </div>
               </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </nav>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            aria-hidden
+            className="lg:hidden fixed inset-0 z-40 bg-[rgb(22_18_29/0.3)]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            onClick={() => setOpen(false)}
+          />
         )}
       </AnimatePresence>
-    </motion.nav>
+    </>
   );
 };
 

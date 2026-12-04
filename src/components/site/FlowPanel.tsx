@@ -1,0 +1,69 @@
+import { CheckIcon, Globe, Send, Smartphone, TableProperties } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/**
+ * What an automation does, drawn as the thing itself: one inquiry going through four steps
+ * by itself. An illustration of the kind of work MYVE automates (no client, no number).
+ * `run` restarts the sequence each time the morph stage lands on this state.
+ */
+const STEPS = [
+  { icon: Globe, title: "Poptávka přišla z webu" },
+  { icon: TableProperties, title: "Zapsala se do přehledu zakázek" },
+  { icon: Send, title: "Zákazník dostal odpověď" },
+  { icon: Smartphone, title: "Vám přišlo upozornění" },
+];
+
+const FlowPanel = ({ run }: { run: boolean }) => (
+  <div className="h-full w-full bg-white flex flex-col">
+    <div className="flex items-center justify-between px-4 sm:px-5 h-10 sm:h-12 border-b border-[#ece9f0]">
+      <span className="font-display font-semibold text-[13px] sm:text-sm text-[#16121d]">Automatizace poptávek</span>
+      <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs text-[#57525f]">
+        <span className="relative flex h-2 w-2">
+          <span className={cn("absolute inline-flex h-full w-full rounded-full bg-emerald-500/50", run && "motion-safe:animate-ping")} />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+        </span>
+        běží samo
+      </span>
+    </div>
+    <ol className="relative flex-1 flex flex-col justify-center gap-[clamp(6px,1.6vw,14px)] px-4 sm:px-5 py-3">
+      {/* the line the inquiry travels along, filled in the ribbon's colours step by step */}
+      <span aria-hidden className="absolute left-[calc(1rem+15px)] sm:left-[calc(1.25rem+17px)] top-[18%] bottom-[18%] w-[2px] bg-[#ece9f0]">
+        <span
+          className="absolute inset-0 origin-top"
+          style={{
+            background: "linear-gradient(180deg, var(--rb-coral), var(--rb-magenta), var(--rb-violet))",
+            transform: `scaleY(${run ? 1 : 0})`,
+            transition: run ? "transform 2.2s cubic-bezier(.65,0,.35,1) .35s" : "none",
+          }}
+        />
+      </span>
+      {STEPS.map(({ icon: Icon, title }, i) => (
+        <li key={title} className="relative flex items-center gap-3">
+          <span
+            className="relative z-10 grid place-items-center w-8 h-8 sm:w-9 sm:h-9 rounded-full border bg-white shrink-0"
+            style={{
+              borderColor: run ? "transparent" : "#e4e0ea",
+              background: run ? "#16121d" : "#fff",
+              color: run ? "#fff" : "#57525f",
+              transition: run ? `background .3s ease ${0.35 + i * 0.62}s, color .3s ease ${0.35 + i * 0.62}s, border-color .3s ease ${0.35 + i * 0.62}s` : "none",
+            }}
+          >
+            <Icon className="w-4 h-4" aria-hidden />
+          </span>
+          <span className="text-[13px] sm:text-[15px] leading-tight text-[#16121d] font-medium">{title}</span>
+          <CheckIcon
+            aria-hidden
+            className="ml-auto w-4 h-4 text-emerald-600 shrink-0"
+            style={{
+              opacity: run ? 1 : 0,
+              transform: run ? "none" : "translateY(4px)",
+              transition: run ? `opacity .3s ease ${0.55 + i * 0.62}s, transform .3s ease ${0.55 + i * 0.62}s` : "none",
+            }}
+          />
+        </li>
+      ))}
+    </ol>
+  </div>
+);
+
+export default FlowPanel;
