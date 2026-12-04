@@ -63,6 +63,27 @@ const SystemSection = () => {
     ro.observe(ol);
     return () => ro.disconnect();
   }, []);
+  // the ribbon behind the frame runs across the whole screen, not just the frame's column
+  // (Vít, 2026-12-04: „na stranách je to prostě uřízlý … spíš to jde přes tu stránku“)
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [bleed, setBleed] = useState<{ left: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setBleed({ left: -r.left, width: document.documentElement.clientWidth });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
   const [active, setActive] = useState(0);
   const [settled, setSettled] = useState(true);
 
@@ -103,7 +124,7 @@ const SystemSection = () => {
         </div>
 
         <div className="mt-14 lg:mt-20 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] gap-12 lg:gap-20">
-          <ol ref={listRef} className="relative pl-8 sm:pl-12">
+          <ol ref={listRef} className="relative z-10 pl-8 sm:pl-12">
             {/* the ribbon as a line: grey track, filled in the logo's colours as you read */}
             <span
               aria-hidden
@@ -145,8 +166,10 @@ const SystemSection = () => {
           {/* desktop: the frame follows the step being read */}
           <div className="hidden lg:block">
             <div className="sticky top-[18vh] aspect-[1.1] w-full">
-              <div className="relative h-full overflow-visible">
-                <Ribbon className="-inset-x-[30%] inset-y-[8%]" angle={-8} top={50} far={false} />
+              <div ref={frameRef} className="relative h-full overflow-visible">
+                <div aria-hidden className="absolute inset-y-[8%]" style={bleed ? { left: bleed.left, width: bleed.width } : { left: "-30%", right: "-30%" }}>
+                  <Ribbon className="inset-0 ribbon--fade-left" angle={-8} top={50} far={false} />
+                </div>
                 <div className="relative h-full">
                   <SystemScene active={active} settled={settled} />
                 </div>
