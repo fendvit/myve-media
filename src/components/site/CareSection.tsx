@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { PhoneFrame } from "@/components/site/Devices";
 
 /**
  * Care after launch, shown on the real thing: three screens of the MYVE Portál client app
@@ -14,18 +15,6 @@ const SCREENS = [
   { src: "/system/portal-chat.webp", alt: "MYVE Portál: chat se studiem s přílohou", label: "Chat s námi, i s přílohami" },
   { src: "/system/portal-projekt-druhy.webp", alt: "MYVE Portál: druhý projekt téhož klienta", label: "Všechny vaše projekty na jednom místě" },
 ];
-
-/** A phone as it looks in the hand: dark bezel, rounded screen, the island, a floor shadow. */
-export const PhoneFrame = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <div className={cn("relative", className)}>
-    <div className="relative rounded-[13%/6%] bg-[var(--device)] p-[3.2%] shadow-[0_40px_60px_-30px_rgb(0_0_0/0.45)]">
-      <div className="relative overflow-hidden rounded-[10.5%/4.9%] bg-white aspect-[640/1385]">
-        {children}
-        <span aria-hidden className="absolute left-1/2 top-[1.4%] h-[2.9%] w-[30%] -translate-x-1/2 rounded-full bg-[#0d0b10]" />
-      </div>
-    </div>
-  </div>
-);
 
 const CareSection = () => {
   const ref = useRef<HTMLElement>(null);

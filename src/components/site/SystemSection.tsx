@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import MorphStage from "@/components/site/MorphStage";
+import SystemScene from "@/components/site/SystemScene";
 import Ribbon from "@/components/site/Ribbon";
 import ConsultationDialog from "@/components/ConsultationDialog";
 import GradientRimButton from "@/components/ui/GradientRimButton";
@@ -144,11 +144,11 @@ const SystemSection = () => {
 
           {/* desktop: the frame follows the step being read */}
           <div className="hidden lg:block">
-            <div className="sticky top-[14vh] h-[72vh]">
+            <div className="sticky top-[18vh] aspect-[1.1] w-full">
               <div className="relative h-full overflow-visible">
                 <Ribbon className="-inset-x-[30%] inset-y-[8%]" angle={-8} top={50} far={false} />
                 <div className="relative h-full">
-                  <MorphStage active={active} settled={settled} />
+                  <SystemScene active={active} settled={settled} />
                 </div>
               </div>
             </div>

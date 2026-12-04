@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import ConsultationDialog from "@/components/ConsultationDialog";
 import CallLink from "@/components/CallLink";
 import GradientRimButton from "@/components/ui/GradientRimButton";
-import MorphStage, { SYSTEM_STATES } from "@/components/site/MorphStage";
+import SystemScene, { SYSTEM_STATES } from "@/components/site/SystemScene";
 import Ribbon from "@/components/site/Ribbon";
 import { cn } from "@/lib/utils";
 
@@ -76,8 +76,8 @@ const HeroSystem = () => {
           </div>
 
           <div>
-            <div className="relative mx-auto w-full max-w-[36rem] aspect-[1.2] sm:aspect-[1.3] lg:aspect-[1.08]">
-              <MorphStage active={active} settled={settled} />
+            <div className="relative mx-auto w-full max-w-[36rem] aspect-[1.02] sm:aspect-[1.25] lg:aspect-[1.08]">
+              <SystemScene active={active} settled={settled} />
             </div>
 
             {/* the four parts; the bar under the current one shows when the frame moves on */}
