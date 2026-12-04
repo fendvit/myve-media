@@ -15,14 +15,14 @@ const STEPS = [
 
 const FlowPanel = ({ run, compact = false }: { run: boolean; compact?: boolean }) => (
   <div className="h-full w-full bg-white flex flex-col">
-    <div className={cn("flex items-center justify-between border-b border-[#ece9f0]", compact ? "px-3 h-8 sm:px-4 sm:h-10" : "px-4 sm:px-5 h-10 sm:h-12")}>
+    <div className={cn("flex items-center justify-between gap-2 border-b border-[#ece9f0]", compact ? "px-3 h-8 sm:px-4 sm:h-10" : "px-4 sm:px-5 h-10 sm:h-12")}>
       <span className={cn("font-display font-semibold text-[#16121d] whitespace-nowrap", compact ? "text-[10px] sm:text-[13px]" : "text-[13px] sm:text-sm")}>Automatizace poptávek</span>
       <span className={cn("inline-flex items-center gap-1.5 text-[#57525f] whitespace-nowrap", compact ? "text-[9px] sm:text-[11px]" : "text-[11px] sm:text-xs")}>
         <span className="relative flex h-2 w-2">
           <span className={cn("absolute inline-flex h-full w-full rounded-full bg-emerald-500/50", run && "motion-safe:animate-ping")} />
           <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
         </span>
-        běží samo
+        <span className={compact ? "max-[379px]:sr-only" : undefined}>běží samo</span>
       </span>
     </div>
     <ol className={cn("relative flex-1 flex flex-col justify-center", compact ? "gap-[clamp(3px,1vw,10px)] px-3 sm:px-4 py-2" : "gap-[clamp(6px,1.6vw,14px)] px-4 sm:px-5 py-3")}>
