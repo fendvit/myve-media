@@ -113,7 +113,7 @@ const ProjectDetail = () => {
           </motion.div>
 
           {project.image_url && (
-            <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }} className="rounded-[12px] overflow-hidden border border-[rgb(var(--ink-rgb)/0.1)] bg-white mb-14">
+            <motion.div initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }} className="rounded-[12px] overflow-hidden bg-white mb-14">
               <img src={project.image_url} alt={project.title} className="w-full object-cover" />
             </motion.div>
           )}
@@ -171,7 +171,7 @@ const ProjectDetail = () => {
               <h2 className="t-h3 text-foreground mb-6">Galerie</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 {screenshots.map((url, i) => (
-                  <button key={i} onClick={() => setSelectedImage(url)} aria-label={`Otevřít screenshot ${i + 1} projektu ${project.title}`} className="rounded-[10px] overflow-hidden border border-[rgb(var(--ink-rgb)/0.1)] bg-white hover:border-foreground/30 transition-colors cursor-zoom-in">
+                  <button key={i} onClick={() => setSelectedImage(url)} aria-label={`Otevřít screenshot ${i + 1} projektu ${project.title}`} className="rounded-[10px] overflow-hidden bg-white transition-transform duration-300 hover:-translate-y-0.5 cursor-zoom-in">
                     <img src={url} alt={`Screenshot ${i + 1} projektu ${project.title}`} className="w-full aspect-video object-cover object-top" loading="lazy" />
                   </button>
                 ))}

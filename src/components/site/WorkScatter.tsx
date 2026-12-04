@@ -69,12 +69,12 @@ export const Piece = ({ p, i }: { p: Project; i: number }) => {
         loading="lazy"
         decoding="async"
         className={cn(
-          "block w-full aspect-[1900/957] object-cover object-top bg-white border-[rgb(var(--ink-rgb)/0.1)]",
-          flushLeft ? "rounded-r-[10px] border-y border-r" : "rounded-l-[10px] border-y border-l",
-          "lg:rounded-[10px] lg:border",
+          "block w-full aspect-[1900/957] object-cover object-top bg-white",
+          flushLeft ? "rounded-r-[10px]" : "rounded-l-[10px]",
+          "lg:rounded-[10px]",
           // on a desktop the first picture still touches the left edge
-          i === 0 && "lg:rounded-l-none lg:border-l-0",
-          i === 1 && "lg:rounded-r-none lg:border-r-0",
+          i === 0 && "lg:rounded-l-none",
+          i === 1 && "lg:rounded-r-none",
         )}
       />
     </motion.figure>
