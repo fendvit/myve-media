@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
-import SystemScene from "@/components/site/SystemScene";
+import MorphStage from "@/components/site/MorphStage";
 import Ribbon from "@/components/site/Ribbon";
 import ConsultationDialog from "@/components/ConsultationDialog";
 import GradientRimButton from "@/components/ui/GradientRimButton";
@@ -171,7 +171,7 @@ const SystemSection = () => {
                   <Ribbon className="inset-0 ribbon--fade-left" angle={-8} top={50} far={false} />
                 </div>
                 <div className="relative h-full">
-                  <SystemScene active={active} settled={settled} />
+                  <MorphStage active={active} settled={settled} />
                 </div>
               </div>
             </div>

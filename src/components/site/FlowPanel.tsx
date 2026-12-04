@@ -31,7 +31,7 @@ const FlowPanel = ({ run, compact = false }: { run: boolean; compact?: boolean }
         <span
           className="absolute inset-0 origin-top"
           style={{
-            background: "linear-gradient(180deg, var(--rb-coral), var(--rb-magenta), var(--rb-violet))",
+            background: "var(--rb-rose)",
             transform: `scaleY(${run ? 1 : 0})`,
             transition: run ? "transform 2.2s cubic-bezier(.65,0,.35,1) .35s" : "none",
           }}
