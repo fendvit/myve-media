@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import AdminChanges from "../components/AdminChanges";
 import Board from "../components/Board";
 import Chat from "../components/Chat";
@@ -318,20 +319,18 @@ function ModulesField({ client, onChanged }: { client: PortalClient; onChanged: 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 space-y-3">
       <h3 className="font-display font-semibold">Nástroje klienta</h3>
-      <label className="flex items-center gap-3 text-sm">
-        <input
+      <label htmlFor="module-planner" className="flex items-center justify-between gap-3 text-sm cursor-pointer">
+        <span>Plánovač obsahu (kanban příspěvků, klient přidává nápady a schvaluje)</span>
+        <Switch
           id="module-planner"
-          type="checkbox"
           checked={planner}
           disabled={busy}
-          onChange={() =>
+          onCheckedChange={() =>
             void save({
               modules: planner ? modules.filter((m) => m !== PLANNER_MODULE) : [...modules, PLANNER_MODULE],
             })
           }
-          className="h-4 w-4 accent-primary"
         />
-        Plánovač obsahu (kanban příspěvků, klient přidává nápady a schvaluje)
       </label>
       <form
         className="flex flex-wrap items-center gap-2"

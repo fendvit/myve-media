@@ -14,6 +14,7 @@ import {
 import { CalendarDays, Check, ExternalLink, Loader2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { db, supabase } from "../lib/db";
 import {
   BOARD_KINDS,
@@ -46,6 +47,10 @@ type Draft = {
 
 const fieldClass =
   "w-full rounded-xl bg-secondary px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-ring";
+// The system parts get designed too (agents/design): a quiet calendar icon that
+// follows the theme. The open date picker itself stays the phone's own.
+const dateClass = `${fieldClass} [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-calendar-picker-indicator]:cursor-pointer dark:[&::-webkit-calendar-picker-indicator]:invert`;
+const triggerClass = "w-full h-auto rounded-xl bg-secondary border-0 px-3 py-2.5 text-base focus:ring-2 focus:ring-ring";
 
 function toDraft(card: PortalBoardCard | null, stage: BoardStage): Draft {
   return {
@@ -374,33 +379,39 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1">
                   <span className="text-sm font-medium text-muted-foreground">Druh</span>
-                  <select
-                    id="board-kind"
+                  <Select
                     value={editing.kind}
-                    onChange={(event) => setEditing({ ...editing, kind: event.target.value as BoardKind })}
-                    className={fieldClass}
+                    onValueChange={(value) => setEditing({ ...editing, kind: value as BoardKind })}
                   >
-                    {BOARD_KINDS.map((kind) => (
-                      <option key={kind.key} value={kind.key}>
-                        {kind.label}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="board-kind" className={triggerClass}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl bg-card text-foreground border-border shadow-lg z-[60]">
+                      {BOARD_KINDS.map((kind) => (
+                        <SelectItem key={kind.key} value={kind.key} className="rounded-lg py-2">
+                          {kind.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </label>
                 <label className="block space-y-1">
                   <span className="text-sm font-medium text-muted-foreground">Sloupec</span>
-                  <select
-                    id="board-stage"
+                  <Select
                     value={editing.stage}
-                    onChange={(event) => setEditing({ ...editing, stage: event.target.value as BoardStage })}
-                    className={fieldClass}
+                    onValueChange={(value) => setEditing({ ...editing, stage: value as BoardStage })}
                   >
-                    {stageChoices.map((stage) => (
-                      <option key={stage.key} value={stage.key}>
-                        {stage.label}
-                      </option>
-                    ))}
-                  </select>
+                    <SelectTrigger id="board-stage" className={triggerClass}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl bg-card text-foreground border-border shadow-lg z-[60]">
+                      {stageChoices.map((stage) => (
+                        <SelectItem key={stage.key} value={stage.key} className="rounded-lg py-2">
+                          {stage.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </label>
               </div>
 
@@ -411,7 +422,7 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
                   type="date"
                   value={editing.due_date}
                   onChange={(event) => setEditing({ ...editing, due_date: event.target.value })}
-                  className={fieldClass}
+                  className={dateClass}
                 />
               </label>
 
@@ -450,14 +461,17 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
                         <span className="text-xs text-muted-foreground">{label}</span>
                         <input
                           id={`board-stat-${key}`}
-                          type="number"
-                          min={0}
+                          type="text"
                           inputMode="numeric"
+                          pattern="[0-9 ]*"
                           value={editing.stats[key] ?? ""}
                           onChange={(event) =>
-                            setEditing({ ...editing, stats: { ...editing.stats, [key]: event.target.value } })
+                            setEditing({
+                              ...editing,
+                              stats: { ...editing.stats, [key]: event.target.value.replace(/[^\d\s]/g, "") },
+                            })
                           }
-                          className={fieldClass}
+                          className={`${fieldClass} tabular-nums`}
                         />
                       </label>
                     ))}
