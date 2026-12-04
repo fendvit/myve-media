@@ -68,7 +68,7 @@ const MorphStage = ({ active, settled }: { active: number; settled: boolean }) =
           {/* hairline edge: the same shape, 1 px larger, in ink at 10 % */}
           <motion.div
             aria-hidden
-            className="absolute inset-0 bg-[rgb(22_18_29/0.12)]"
+            className="absolute inset-0 bg-[rgb(var(--ink-rgb)/0.12)]"
             initial={false}
             animate={{ clipPath: clip(size.W, size.H, boxes[active], 1) }}
             transition={t}

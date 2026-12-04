@@ -14,7 +14,9 @@ describe("#2 no unstyled text flash before the app starts", () => {
     expect(painted).toContain(".seo-static{position:absolute;width:1px;height:1px");
     expect(painted).toContain("clip:rect(0 0 0 0)");
     // the background the page has before the app paints = the site's own (paper since 2026-12-04)
-    expect(painted).toContain("html,body{background:#f5f4f0}");
+    expect(painted).toContain("html,body{background:var(--pre-bg,#f5f4f0)}");
+    // dark mode (2026-12-04): the theme script sets --pre-bg before the first paint
+    expect(read("index.html")).toMatch(/setProperty\('--pre-bg', bg\)/);
     expect(read("src/site.css")).toContain("--background: 48 17% 95%;      /* #F5F4F0 */");
     expect(style).toContain("<noscript><style>.seo-static{position:static");
   });

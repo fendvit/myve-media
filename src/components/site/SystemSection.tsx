@@ -83,7 +83,7 @@ const SystemSection = () => {
         <div className="mt-14 lg:mt-20 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] gap-12 lg:gap-20">
           <ol ref={listRef} className="relative pl-8 sm:pl-12">
             {/* the ribbon as a line: grey track, filled in the logo's colours as you read */}
-            <span aria-hidden className="absolute left-[9px] sm:left-[13px] top-2 bottom-2 w-[3px] rounded-full bg-[rgb(22_18_29/0.08)] overflow-hidden">
+            <span aria-hidden className="absolute left-[9px] sm:left-[13px] top-2 bottom-2 w-[3px] rounded-full bg-[rgb(var(--ink-rgb)/0.08)] overflow-hidden">
               <motion.span
                 className="absolute inset-0 origin-top"
                 style={{ scaleY: reduced ? 1 : fill, background: "linear-gradient(180deg, var(--rb-coral), var(--rb-rose) 35%, var(--rb-magenta) 65%, var(--rb-violet))" }}

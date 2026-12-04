@@ -54,7 +54,7 @@ const HoverReveal = ({ hoverSrc, hoverAlt }: { hoverSrc?: string; hoverAlt?: str
 
 /** Premium floating browser window — used for all web projects. */
 const BrowserFrame = ({ src, alt, hoverSrc, hoverAlt, label }: Omit<DeviceMockupProps, "variant" | "className">) => (
-  <div className="w-full overflow-hidden rounded-2xl border border-[rgb(22_18_29/0.12)] bg-[hsl(var(--card))] shadow-[0_30px_60px_-30px_rgb(22_18_29/0.35)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
+  <div className="w-full overflow-hidden rounded-2xl border border-[rgb(var(--ink-rgb)/0.12)] bg-[hsl(var(--card))] shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
     {/* Toolbar */}
     <div className="flex h-9 items-center gap-3 border-b border-white/[0.06] bg-[hsl(var(--secondary))] px-4">
       <div className="flex items-center gap-1.5">
@@ -79,7 +79,7 @@ const BrowserFrame = ({ src, alt, hoverSrc, hoverAlt, label }: Omit<DeviceMockup
 
 /** Modern edge-to-edge phone — used for app projects. */
 const PhoneFrame = ({ src, alt, hoverSrc, hoverAlt }: Omit<DeviceMockupProps, "variant" | "className" | "label">) => (
-  <div className="mx-auto w-[170px] rounded-[2.2rem] border border-[rgb(22_18_29/0.12)] bg-[hsl(var(--card))] p-2 shadow-[0_30px_60px_-30px_rgb(22_18_29/0.35)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
+  <div className="mx-auto w-[170px] rounded-[2.2rem] border border-[rgb(var(--ink-rgb)/0.12)] bg-[hsl(var(--card))] p-2 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
     <div className="relative aspect-[9/19.5] overflow-hidden rounded-[1.6rem] bg-secondary">
       {/* Dynamic island */}
       <div className="absolute left-1/2 top-2 z-30 h-4 w-16 -translate-x-1/2 rounded-full bg-black/90" />

@@ -47,7 +47,7 @@ const Row = ({ q, a }: { q: string; a: string }) => {
             aria-hidden
             className={cn(
               "relative grid place-items-center shrink-0 w-10 h-10 rounded-full border transition-[transform,background-color,border-color] duration-300",
-              open ? "bg-foreground border-foreground rotate-180" : "border-[rgb(22_18_29/0.2)] group-hover:rotate-90",
+              open ? "bg-foreground border-foreground rotate-180" : "border-[rgb(var(--ink-rgb)/0.2)] group-hover:rotate-90",
             )}
           >
             <span className={cn("absolute w-3.5 h-[2px] rounded", open ? "bg-background" : "bg-foreground")} />

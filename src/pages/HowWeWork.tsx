@@ -40,7 +40,7 @@ const HowWeWork = () => {
         <section aria-label="Čtyři kroky spolupráce" className="py-[calc(var(--sec)*0.6)]">
           <div className="container mx-auto px-4 sm:px-6 lg:px-12">
             <ol ref={listRef} className="relative pl-8 sm:pl-12 max-w-4xl">
-              <span aria-hidden className="absolute left-[9px] sm:left-[13px] top-2 bottom-2 w-[3px] rounded-full bg-[rgb(22_18_29/0.08)] overflow-hidden">
+              <span aria-hidden className="absolute left-[9px] sm:left-[13px] top-2 bottom-2 w-[3px] rounded-full bg-[rgb(var(--ink-rgb)/0.08)] overflow-hidden">
                 <motion.span
                   className="absolute inset-0 origin-top"
                   style={{ scaleY: reduced ? 1 : fill, background: "linear-gradient(180deg, var(--rb-coral), var(--rb-rose) 35%, var(--rb-magenta) 65%, var(--rb-violet))" }}

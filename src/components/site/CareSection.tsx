@@ -23,7 +23,7 @@ const Phone = ({ s, i, p }: { s: (typeof SCREENS)[number]; i: number; p: MotionV
         height={1385}
         loading="lazy"
         decoding="async"
-        className="block w-full rounded-[28px] border border-[rgb(22_18_29/0.12)] bg-white shadow-[0_30px_60px_-30px_rgb(22_18_29/0.35)]"
+        className="block w-full rounded-[28px] border border-[rgb(var(--ink-rgb)/0.12)] bg-white shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)]"
       />
       <figcaption className="mt-4 font-display font-semibold text-[15px] text-foreground">{s.label}</figcaption>
     </motion.figure>

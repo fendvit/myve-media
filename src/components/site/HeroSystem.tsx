@@ -94,7 +94,7 @@ const HeroSystem = () => {
                       i === active ? "text-foreground" : "text-muted-foreground",
                     )}
                   >
-                    <span className="block h-[3px] rounded-full bg-[rgb(22_18_29/0.1)] overflow-hidden">
+                    <span className="block h-[3px] rounded-full bg-[rgb(var(--ink-rgb)/0.1)] overflow-hidden">
                       <span
                         key={i === active ? `on-${cycle}` : "off"}
                         className="block h-full origin-left"

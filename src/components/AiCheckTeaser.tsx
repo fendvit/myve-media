@@ -39,7 +39,7 @@ const AiCheckTeaser = ({ source }: { source: string }) => {
                     <stop offset="1" stopColor="var(--rb-violet)" />
                   </linearGradient>
                 </defs>
-                <circle cx="22" cy="22" r="19" fill="none" stroke="rgb(22 18 29 / 0.08)" strokeWidth="4" />
+                <circle cx="22" cy="22" r="19" fill="none" stroke="rgb(var(--ink-rgb) / 0.08)" strokeWidth="4" />
                 <circle cx="22" cy="22" r="19" fill="none" stroke={`url(#ai-ring-${source})`} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(2 * Math.PI * 19 * 0.92).toFixed(1)} 200`} />
               </svg>
               <p className="text-sm text-muted-foreground leading-snug max-w-[18ch]">

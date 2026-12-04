@@ -68,7 +68,7 @@ export const Piece = ({ p, i }: { p: Project; i: number }) => {
         loading="lazy"
         decoding="async"
         className={cn(
-          "block w-full aspect-[1900/957] object-cover object-top bg-white border-[rgb(22_18_29/0.1)]",
+          "block w-full aspect-[1900/957] object-cover object-top bg-white border-[rgb(var(--ink-rgb)/0.1)]",
           flushLeft ? "rounded-r-[10px] border-y border-r" : "rounded-l-[10px] border-y border-l",
           "lg:rounded-[10px] lg:border",
           // on a desktop the first picture still touches the left edge

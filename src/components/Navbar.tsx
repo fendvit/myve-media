@@ -8,6 +8,7 @@ import GradientRimButton from "@/components/ui/GradientRimButton";
 import { BUSINESS } from "@/seo/content";
 import { FUNNEL_EVENTS, track } from "@/lib/track";
 import { cn } from "@/lib/utils";
+import ThemeToggle from "@/components/site/ThemeToggle";
 
 const NAV: { label: string; href: string }[] = [
   { label: "Služby", href: "/sluzby" },
@@ -63,7 +64,7 @@ const Navbar = () => {
         aria-label="Hlavní navigace"
         className={cn(
           "vt-nav fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow] duration-300",
-          solid ? "bg-[rgb(245_244_240/0.86)] backdrop-blur-xl shadow-[0_1px_0_rgb(22_18_29/0.08)]" : "bg-transparent",
+          solid ? "bg-[rgb(var(--paper-rgb)/0.86)] backdrop-blur-xl shadow-[0_1px_0_hsl(var(--border))]" : "bg-transparent",
         )}
       >
         <div className="container mx-auto px-4 sm:px-6 lg:px-12 h-16 lg:h-[76px] flex items-center justify-between gap-6">
@@ -89,7 +90,7 @@ const Navbar = () => {
                 </a>
               );
             })}
-            <span className="w-3" />
+            <ThemeToggle className="ml-1 mr-2" />
             <ConsultationDialog source="navbar">
               <GradientRimButton as="button" variant="filled" size="md">
                 Konzultace zdarma
@@ -98,6 +99,7 @@ const Navbar = () => {
           </div>
 
           <div className="lg:hidden flex items-center gap-1 -mr-2">
+            <ThemeToggle />
             <a
               href={`tel:${BUSINESS.phone}`}
               onClick={() => track(FUNNEL_EVENTS.callClick, { source: "navbar-mobile-icon" })}
@@ -170,7 +172,7 @@ const Navbar = () => {
         {open && (
           <motion.div
             aria-hidden
-            className="lg:hidden fixed inset-0 z-40 bg-[rgb(22_18_29/0.3)]"
+            className="lg:hidden fixed inset-0 z-40 bg-[rgb(var(--ink-rgb)/0.3)]"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
