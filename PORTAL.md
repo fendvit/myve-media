@@ -24,6 +24,24 @@ komponenty i Supabase klienta — je to druhý Vite entry, ne druhá aplikace.
 Marketingový web se nezměnil — jen `vite.config.ts` (druhý entry) a
 `vercel.json` (rewrite podle hostname).
 
+## Nástroje klienta (moduly) a vlastní subdoména
+
+Každý klient může mít nad základním portálem vlastní nástroje (Vít, 2026-12-04:
+„každý ten klient by tam měl svoji vlastní věc“). Zapínají se klíčem ve sloupci
+`portal_clients.modules`, ve správě klienta → Projekty → **Nástroje klienta**.
+
+| Modul | Co to je | Kód |
+| --- | --- | --- |
+| `planner` | **Plánovač obsahu**: kanban příspěvků (Návrhy na reely → Čeká na záběry → Ve výrobě → Ke schválení → Naplánováno → Zveřejněno). MYVE dělá všechno; klient přidává a upravuje své karty v prvních dvou sloupcích a schvaluje karty v „Ke schválení“ (RPC `portal_board_approve`). Pravidla jsou v RLS i v `lib/board.ts` → `canEditCard`. | `components/Board.tsx`, `pages/ClientPlanner.tsx`, tabulka `portal_board_cards` (migrace `20261204154118_portal_board`) |
+
+**Vlastní subdoména** (`portal_clients.subdomain`, např. `tupy` → tupy.myve.media)
+otevře portál rovnou na nástroji klienta (index → `/plan`, „Projekt“ je pak na
+`/projekt`). Nová subdoména potřebuje tři věci:
+1. subdoménu u klienta ve správě,
+2. tři host pravidla ve `vercel.json` (kopie pravidel `portal.myve.media`; test
+   `src/test/portal-board.test.ts` hlídá, že jsou stejná),
+3. `vercel domains add <název>.myve.media <projekt> --scope myve` (DNS má wildcard).
+
 ## Jak funguje přihlášení kódem
 
 Supabase neumí „přihlásit se libovolným kódem", takže to řeší edge funkce:

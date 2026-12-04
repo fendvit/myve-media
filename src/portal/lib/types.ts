@@ -23,7 +23,36 @@ export type PortalClient = {
   access_code: string;
   auth_user_id: string | null;
   archived: boolean;
+  /** Extra tools switched on for this client, e.g. "planner". See lib/board.ts. */
+  modules: string[];
+  /** Own subdomain (tupy → tupy.myve.media) that opens the portal on their tool. */
+  subdomain: string | null;
   created_at: string;
+};
+
+export type BoardStage = "napady" | "zabery" | "vyroba" | "schvaleni" | "naplanovano" | "zverejneno";
+export type BoardKind = "video" | "carousel" | "story" | "linkedin" | "jine";
+export type BoardStats = Partial<Record<"views" | "likes" | "saves" | "shares" | "follows", number>>;
+
+/** One post on the client's content board (Plánovač obsahu). */
+export type PortalBoardCard = {
+  id: string;
+  client_id: string;
+  stage: BoardStage;
+  /** Order inside its column, ascending. Fractional so a move rewrites one row. */
+  position: number;
+  title: string;
+  kind: BoardKind;
+  note: string | null;
+  due_date: string | null;
+  /** https only, enforced by a check constraint. */
+  link: string | null;
+  stats: BoardStats;
+  approved_at: string | null;
+  created_by: string | null;
+  created_role: SenderRole;
+  created_at: string;
+  updated_at: string;
 };
 
 export type PortalProject = {
@@ -177,6 +206,10 @@ export type PortalDatabase = {
           Omit<PortalChangeRequest, "client_id" | "body">
         >
       >;
+      portal_board_cards: Table<
+        PortalBoardCard,
+        { client_id: string; title: string } & Partial<Omit<PortalBoardCard, "client_id" | "title">>
+      >;
       portal_profiles: Table<PortalProfile>;
       portal_read_state: Table<
         PortalReadState,
@@ -210,6 +243,11 @@ export type PortalDatabase = {
     // `(Tables & Views)[Name]` — which would collapse every table to `never`.
     Views: { [_ in never]: never };
     Functions: {
+      // The client approving a card that waits in "Ke schválení".
+      portal_board_approve: {
+        Args: { p_card: string };
+        Returns: undefined;
+      };
       portal_unread_summary: {
         Args: Record<string, never>;
         Returns: PortalUnreadRow[];

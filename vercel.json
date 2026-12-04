@@ -7,8 +7,18 @@
       "dest": "/portal.html"
     },
     {
+      "src": "/",
+      "has": [{ "type": "host", "value": "tupy.myve.media" }],
+      "dest": "/portal.html"
+    },
+    {
       "src": "/(_home\\.html|projekty|jak-to-delame|zasady-ochrany-osobnich-udaju|pravni-informace|sluzby|tvorba-webu|tvorba-webu-jaromer|emailing-a-automatizace|automatizace-pro-firmy|aplikace-na-miru|blog|ai-kontrola-webu)(/.*)?",
       "has": [{ "type": "host", "value": "portal.myve.media" }],
+      "dest": "/portal.html"
+    },
+    {
+      "src": "/(_home\\.html|projekty|jak-to-delame|zasady-ochrany-osobnich-udaju|pravni-informace|sluzby|tvorba-webu|tvorba-webu-jaromer|emailing-a-automatizace|automatizace-pro-firmy|aplikace-na-miru|blog|ai-kontrola-webu)(/.*)?",
+      "has": [{ "type": "host", "value": "tupy.myve.media" }],
       "dest": "/portal.html"
     },
     { "src": "/", "dest": "/_home.html" },
@@ -22,6 +32,11 @@
     {
       "src": "/(.*)",
       "has": [{ "type": "host", "value": "portal.myve.media" }],
+      "dest": "/portal.html"
+    },
+    {
+      "src": "/(.*)",
+      "has": [{ "type": "host", "value": "tupy.myve.media" }],
       "dest": "/portal.html"
     },
     { "src": "/(admin|reset-password)/?", "dest": "/index.html" },
