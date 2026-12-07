@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, X, Save } from "lucide-react";
 import ImageUpload from "./ImageUpload";
 import RichTextEditor from "./RichTextEditor";
@@ -137,14 +138,22 @@ const ProjectForm = ({ initialData, onSubmit, onCancel, isPending, submitLabel }
 
       <div className="flex items-center gap-3">
         <label className="text-sm font-medium text-muted-foreground">Kategorie:</label>
-        <select
-          value={form.category}
-          onChange={(e) => setForm({ ...form, category: e.target.value })}
-          className="bg-secondary text-foreground border border-border rounded-lg px-3 py-2 text-sm"
-        >
-          <option value="web">Web</option>
-          <option value="app">Aplikace</option>
-        </select>
+        <Select value={form.category} onValueChange={(value) => setForm({ ...form, category: value })}>
+          <SelectTrigger
+            aria-label="Kategorie"
+            className="w-40 h-auto rounded-lg bg-secondary text-foreground border border-border px-3 py-2 text-sm focus:ring-2 focus:ring-ring"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="rounded-xl bg-card text-foreground border-border shadow-lg">
+            <SelectItem value="web" className="rounded-lg py-2">
+              Web
+            </SelectItem>
+            <SelectItem value="app" className="rounded-lg py-2">
+              Aplikace
+            </SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Main image */}
