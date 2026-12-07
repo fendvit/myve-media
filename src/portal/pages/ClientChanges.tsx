@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ListChecks, Loader2, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { db, supabase } from "../lib/db";
 import { changeStatusLabel, changeStatusTone } from "../lib/changes";
 import { formatDate } from "../lib/format";
@@ -9,6 +10,8 @@ import { usePortalSession } from "../lib/session";
 import type { PortalChangeRequest, PortalProject } from "../lib/types";
 
 const MAX_LENGTH = 4000;
+// The designed Select can't hold "" as a value, so this stands for "no project".
+const GENERAL = "general";
 
 /**
  * Where the client asks for a change on their project and sees where each
@@ -133,19 +136,27 @@ export default function ClientChanges() {
 
         <form onSubmit={submit} className="mt-5 space-y-3">
           {projects.length > 1 && (
-            <select
-              value={projectId}
-              onChange={(event) => setProjectId(event.target.value)}
-              className="w-full rounded-xl bg-secondary px-4 py-2.5 text-base outline-none focus:ring-2 focus:ring-ring"
-              aria-label="Projekt"
+            <Select
+              value={projectId || GENERAL}
+              onValueChange={(value) => setProjectId(value === GENERAL ? "" : value)}
             >
-              <option value="">Obecně, bez konkrétního projektu</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label="Projekt"
+                className="w-full h-auto rounded-xl bg-secondary border-0 px-4 py-2.5 text-base focus:ring-2 focus:ring-ring"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="rounded-xl bg-card text-foreground border-border shadow-lg">
+                <SelectItem value={GENERAL} className="rounded-lg py-2">
+                  Obecně, bez konkrétního projektu
+                </SelectItem>
+                {projects.map((project) => (
+                  <SelectItem key={project.id} value={project.id} className="rounded-lg py-2">
+                    {project.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
 
           {/* 16px: iOS zooms the page into any field set smaller. */}
