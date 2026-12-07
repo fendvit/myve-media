@@ -73,3 +73,49 @@ export function hostSubdomain(hostname: string): string | null {
   if (!match) return null;
   return ["portal", "www"].includes(match[1]) ? null : match[1];
 }
+
+const iso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export type WeekPlan = {
+  /** Monday and Sunday of the current week, "YYYY-MM-DD". */
+  start: string;
+  end: string;
+  /** Posts that go out this week (by due date), in date order. */
+  out: PortalBoardCard[];
+  /** Posts still waiting for footage that go out this week or next: film these now. */
+  film: PortalBoardCard[];
+  /** Posts waiting for the client's approval. */
+  waiting: PortalBoardCard[];
+};
+
+const byDue = (a: PortalBoardCard, b: PortalBoardCard) =>
+  (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || a.position - b.position;
+
+/**
+ * The "Tento týden" block above the board, computed from the cards alone.
+ * Footage is filmed about a week ahead (filmed from Sunday, posted the next
+ * Saturday), so "film" reaches one week past this Sunday.
+ */
+export function weekPlan(cards: PortalBoardCard[], today: Date): WeekPlan {
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  const nextSunday = new Date(monday);
+  nextSunday.setDate(monday.getDate() + 13);
+  const start = iso(monday);
+  const end = iso(sunday);
+  const filmEnd = iso(nextSunday);
+  const inRange = (d: string | null, from: string, to: string) => !!d && d >= from && d <= to;
+
+  return {
+    start,
+    end,
+    out: cards.filter((c) => inRange(c.due_date, start, end)).sort(byDue),
+    film: cards
+      .filter((c) => CLIENT_STAGES.includes(c.stage) && c.kind !== "linkedin" && inRange(c.due_date, start, filmEnd))
+      .sort(byDue),
+    waiting: cards.filter((c) => c.stage === "schvaleni").sort(byDue),
+  };
+}

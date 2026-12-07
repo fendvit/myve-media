@@ -27,6 +27,7 @@ import {
   kindLabel,
   nextPosition,
 } from "../lib/board";
+import WeekBlock from "./WeekBlock";
 import { usePortalSession } from "../lib/session";
 import type { BoardKind, BoardStage, BoardStats, PortalBoardCard, SenderRole } from "../lib/types";
 
@@ -315,6 +316,8 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
   return (
     <div className="space-y-3">
       {loadError && <p className="text-sm text-destructive">{loadError}</p>}
+
+      <WeekBlock cards={cards} as={as} onOpen={openCard} />
 
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
         {/* Columns side by side; on a phone they scroll sideways and snap one column at a time. */}
@@ -694,7 +697,8 @@ function CardDetail({ card }: { card: PortalBoardCard }) {
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 underline underline-offset-4"
         >
-          Otevřít odkaz <ExternalLink className="h-3.5 w-3.5" />
+          {card.kind === "video" && card.stage === "schvaleni" ? "Přehrát video ke schválení" : "Otevřít odkaz"}{" "}
+          <ExternalLink className="h-3.5 w-3.5" />
         </a>
       )}
       {BOARD_STATS.some(({ key }) => card.stats?.[key] != null) && (
