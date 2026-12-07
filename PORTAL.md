@@ -542,6 +542,30 @@ s kým si píšete (`slimTitle` v `PortalShell`).
 
 Krátká odpověď: **Android build je hotový, zbývá push, přílohy a Play účet.**
 
+## Nahrávání záběrů klientem (od 7. 12. 2026)
+
+Klient s modulem `planner` nahraje videa a fotky v plné kvalitě: tlačítko
+**Nahrát záběry** nad plánovačem (bez kartičky) nebo sekce **Záběry** v kartičce.
+
+| Část | Kde |
+| --- | --- |
+| Worker `myve-upload` (Cloudflare, `https://myve-upload.myve.workers.dev`) | `workers/upload/` — nasazení `cd workers/upload && wrangler deploy` |
+| Úložiště | R2 bucket `myve-client-uploads` (EEUR); čekárna `in/<klient>/<kartička\|obecne>/…`, značky `done/…` |
+| Pravidla sdílená portálem i Workerem | `src/portal/lib/uploadRules.ts` (16MB části, 4 GB na soubor, 8 GB čekajících, jen video/foto) |
+| Nahrávání v prohlížeči | `src/portal/lib/uploads.ts` (části přes XHR kvůli průběhu, 8 pokusů s rostoucí pauzou), `uploadQueue.ts` (fronta mimo dialog, wake lock) |
+| UI | `src/portal/components/Uploads.tsx` (`UploadPanel`, `UploadBar`) |
+| Stažení k nám | PC: `C:\AI-OS\systems\client-footage\footage_sync.py` (každých 5 min), klient = `portal_client_id` v `clients.json` |
+
+Přihlášení: Worker ověří token klienta přes Supabase `/auth/v1/user` a jeho
+klienta/kartičku dotazem s jeho tokenem (RLS), takže nedrží žádný Supabase
+secret. Části nesou HMAC token (`TOKEN_SECRET`), `/admin/*` jen `ADMIN_TOKEN`
+(PC). Secrets nastavuje `C:\AI-OS\systems\client-footage\r2_setup.py`
+(opakované spuštění je otočí). PC soubor stáhne, ověří velikost + SHA-256 a
+`/admin/stored` ho v R2 smaže → v portálu „Uloženo u nás“.
+
+Nový klient = modul `planner` v portálu + řádek v `clients.json` s
+`portal_client_id` a `dst_portal`. Bez řádku zůstanou jeho soubory v R2.
+
 ## Co záměrně ještě není
 
 - **Faktury z Fakturoidu**, archivace klientů, více adminů.
