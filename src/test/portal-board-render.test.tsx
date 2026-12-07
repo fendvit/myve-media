@@ -65,7 +65,7 @@ describe("Board as the client", () => {
 
   it("offers adding only in the first two columns and approving only what waits", async () => {
     render(<Board clientId="k1" as="client" />);
-    await screen.findByText("Díl 2");
+    await screen.findAllByText("Díl 2");
     expect(screen.getByRole("button", { name: "Přidat do sloupce Návrhy na reely" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Přidat do sloupce Čeká na záběry" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Přidat do sloupce Ve výrobě" })).toBeNull();
@@ -77,10 +77,19 @@ describe("Board as the client", () => {
   });
 });
 
+describe("Tento týden", () => {
+  it("shows the week block above the board with what waits for the client", async () => {
+    render(<Board clientId="k1" as="client" />);
+    const week = await screen.findByRole("region", { name: "Tento týden" });
+    expect(within(week).getByText("Čeká na vaše schválení")).toBeTruthy();
+    expect(within(week).getByText("Díl 2")).toBeTruthy();
+  });
+});
+
 describe("Board as MYVE", () => {
   it("can add to every column and never shows the client's approve button", async () => {
     render(<Board clientId="k1" as="admin" />);
-    await screen.findByText("Díl 2");
+    await screen.findAllByText("Díl 2");
     expect(screen.getAllByRole("button", { name: /^Přidat do sloupce/ })).toHaveLength(6);
     expect(screen.queryByRole("button", { name: /Schválit/ })).toBeNull();
     expect(screen.getByText("od klienta")).toBeTruthy();

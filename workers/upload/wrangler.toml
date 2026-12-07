@@ -1,0 +1,18 @@
+# MYVE upload Worker — client videos/photos from the portal → R2 → our PC.
+# Deploy: cd workers/upload && wrangler deploy
+# Secrets (set once by C:\AI-OS\systems\client-footage\r2_setup.py, never in git):
+#   SUPABASE_KEY (the portal's publishable key), TOKEN_SECRET, ADMIN_TOKEN
+name = "myve-upload"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+SUPABASE_URL = "https://nkfefurnjhupzealopym.supabase.co"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "myve-client-uploads"
+
+[observability]
+enabled = true

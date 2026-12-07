@@ -16,8 +16,9 @@ export default function ClientPlanner() {
         <section>
           <h1 className="font-display text-2xl lg:text-3xl font-bold tracking-tight">Plánovač obsahu</h1>
           <p className="text-sm text-muted-foreground leading-relaxed mt-2 max-w-xl">
-            Všechny příspěvky od nápadu po zveřejnění. Své nápady a natočené záběry si přidáte tlačítkem + v prvních
-            dvou sloupcích. Co čeká na vaše schválení, poznáte podle tečky u sloupce Ke schválení.
+            Všechny příspěvky od nápadu po zveřejnění. Natočená videa a fotky nahrajete tlačítkem Nahrát záběry nebo
+            přímo v kartičce příspěvku, v plné kvalitě. Své nápady si přidáte tlačítkem + v prvních dvou sloupcích. Co
+            čeká na vaše schválení, poznáte podle tečky u sloupce Ke schválení.
           </p>
         </section>
         <Board clientId={clientId} as="client" />

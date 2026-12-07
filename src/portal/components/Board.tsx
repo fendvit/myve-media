@@ -11,7 +11,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { CalendarDays, Check, ExternalLink, Loader2, Plus } from "lucide-react";
+import { CalendarDays, Check, ExternalLink, Film, Loader2, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -27,6 +27,10 @@ import {
   kindLabel,
   nextPosition,
 } from "../lib/board";
+import WeekBlock from "./WeekBlock";
+import { UploadBar, UploadPanel } from "./Uploads";
+import { cachedFiles, listFiles, type UploadedFile } from "../lib/uploads";
+import { onUploadDone } from "../lib/uploadQueue";
 import { usePortalSession } from "../lib/session";
 import type { BoardKind, BoardStage, BoardStats, PortalBoardCard, SenderRole } from "../lib/types";
 
@@ -85,10 +89,37 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [approving, setApproving] = useState<string | null>(null);
+  const [files, setFiles] = useState<UploadedFile[]>(() => cachedFiles(clientId) ?? []);
+  const [uploadsOpen, setUploadsOpen] = useState(false);
 
   useEffect(() => {
     cache.set(clientId, cards);
   }, [clientId, cards]);
+
+  // Uploaded videos and photos: refreshed after each upload, and once a minute
+  // while some still wait for our PC, so „Přijato“ turns into „Uloženo u nás“.
+  const waitingForPc = files.some((file) => file.status === "prijato");
+  useEffect(() => {
+    let active = true;
+    const load = () =>
+      listFiles(clientId)
+        .then((list) => active && setFiles(list))
+        .catch(() => undefined);
+    void load();
+    const off = onUploadDone(load);
+    const timer = waitingForPc ? window.setInterval(load, 60_000) : undefined;
+    return () => {
+      active = false;
+      off();
+      if (timer) window.clearInterval(timer);
+    };
+  }, [clientId, waitingForPc]);
+
+  const fileCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const file of files) if (file.cardId) counts.set(file.cardId, (counts.get(file.cardId) ?? 0) + 1);
+    return counts;
+  }, [files]);
 
   useEffect(() => {
     let active = true;
@@ -316,6 +347,20 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
     <div className="space-y-3">
       {loadError && <p className="text-sm text-destructive">{loadError}</p>}
 
+      <div className="flex justify-end">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setUploadsOpen(true)}
+          className="rounded-xl h-11 gap-2 bg-card"
+        >
+          <Upload className="h-4 w-4" />
+          Nahrát záběry
+        </Button>
+      </div>
+
+      <WeekBlock cards={cards} as={as} onOpen={openCard} />
+
       <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
         {/* Columns side by side; on a phone they scroll sideways and snap one column at a time. */}
         <div className="-mx-4 px-4 scroll-px-4 lg:-mx-10 lg:px-10 lg:scroll-px-10 overflow-x-auto overscroll-x-contain snap-x snap-mandatory lg:snap-none pb-3 [scrollbar-width:none] lg:[scrollbar-width:thin] [&::-webkit-scrollbar]:hidden lg:[&::-webkit-scrollbar]:block">
@@ -330,6 +375,7 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
                 canAdd={canAddTo(stage.key)}
                 approving={approving}
                 dragId={dragId}
+                fileCounts={fileCounts}
                 onAdd={() => openNew(stage.key)}
                 onOpen={openCard}
                 onApprove={approve}
@@ -509,8 +555,32 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
           )}
 
           {editingCard && !editable && <CardDetail card={editingCard} />}
+
+          {editing?.id ? (
+            <UploadPanel clientId={clientId} cardId={editing.id} files={files} as={as} />
+          ) : (
+            <p className="text-sm text-muted-foreground border-t border-border pt-4">
+              Videa a fotky k příspěvku nahrajete, jakmile kartičku uložíte.
+            </p>
+          )}
         </DialogContent>
       </Dialog>
+
+      <Dialog open={uploadsOpen} onOpenChange={setUploadsOpen}>
+        <DialogContent className="max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="font-display">Nahrát záběry</DialogTitle>
+            <DialogDescription>
+              {as === "client"
+                ? "Cokoli jste natočili. Pokud záběry patří ke konkrétnímu příspěvku, můžete je nahrát i přímo v jeho kartičce."
+                : "Záběry, které klient nahrál bez kartičky."}
+            </DialogDescription>
+          </DialogHeader>
+          <UploadPanel clientId={clientId} cardId={null} files={files} as={as} />
+        </DialogContent>
+      </Dialog>
+
+      <UploadBar clientId={clientId} />
     </div>
   );
 }
@@ -523,6 +593,7 @@ function Column({
   canAdd,
   approving,
   dragId,
+  fileCounts,
   onAdd,
   onOpen,
   onApprove,
@@ -534,6 +605,7 @@ function Column({
   canAdd: boolean;
   approving: string | null;
   dragId: string | null;
+  fileCounts: Map<string, number>;
   onAdd: () => void;
   onOpen: (card: PortalBoardCard) => void;
   onApprove: (card: PortalBoardCard) => void;
@@ -579,6 +651,7 @@ function Column({
             as={as}
             draggable={canEditCard(card, as, userId)}
             approving={approving === card.id}
+            files={fileCounts.get(card.id) ?? 0}
             onOpen={() => onOpen(card)}
             onApprove={() => onApprove(card)}
           />
@@ -598,6 +671,7 @@ function DraggableCard({
   as,
   draggable,
   approving,
+  files,
   onOpen,
   onApprove,
 }: {
@@ -605,6 +679,7 @@ function DraggableCard({
   as: SenderRole;
   draggable: boolean;
   approving: boolean;
+  files: number;
   onOpen: () => void;
   onApprove: () => void;
 }) {
@@ -621,7 +696,7 @@ function DraggableCard({
     >
       <div {...(draggable ? listeners : {})} {...(draggable ? attributes : {})} className="touch-pan-x">
         <button type="button" onClick={onOpen} className="w-full text-left rounded-xl focus-visible:ring-2 focus-visible:ring-ring outline-none">
-          <CardFace card={card} as={as} />
+          <CardFace card={card} as={as} files={files} />
         </button>
       </div>
       {as === "client" && card.stage === "schvaleni" && (
@@ -640,7 +715,17 @@ function DraggableCard({
   );
 }
 
-function CardFace({ card, as, lifted = false }: { card: PortalBoardCard; as: SenderRole; lifted?: boolean }) {
+function CardFace({
+  card,
+  as,
+  files = 0,
+  lifted = false,
+}: {
+  card: PortalBoardCard;
+  as: SenderRole;
+  files?: number;
+  lifted?: boolean;
+}) {
   const due = formatDue(card.due_date);
   const stats = BOARD_STATS.filter(({ key }) => card.stats?.[key] != null);
   return (
@@ -672,6 +757,12 @@ function CardFace({ card, as, lifted = false }: { card: PortalBoardCard; as: Sen
           {stats.map(({ key, label }) => `${label} ${card.stats[key]!.toLocaleString("cs-CZ")}`).join(" · ")}
         </p>
       )}
+      {files > 0 && (
+        <p className="inline-flex items-center gap-1 text-xs text-muted-foreground tabular-nums">
+          <Film className="h-3.5 w-3.5" />
+          {files === 1 ? "1 záběr" : files < 5 ? `${files} záběry` : `${files} záběrů`}
+        </p>
+      )}
     </div>
   );
 }
@@ -694,7 +785,8 @@ function CardDetail({ card }: { card: PortalBoardCard }) {
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 underline underline-offset-4"
         >
-          Otevřít odkaz <ExternalLink className="h-3.5 w-3.5" />
+          {card.kind === "video" && card.stage === "schvaleni" ? "Přehrát video ke schválení" : "Otevřít odkaz"}{" "}
+          <ExternalLink className="h-3.5 w-3.5" />
         </a>
       )}
       {BOARD_STATS.some(({ key }) => card.stats?.[key] != null) && (
