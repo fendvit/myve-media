@@ -15,6 +15,7 @@
 
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
 import { markdownToHtml } from "./markdown.ts";
+import { BoardInputError, cardFields, endPosition, STAGES } from "./board.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -419,6 +420,88 @@ async function referenceFields(
   return patch;
 }
 
+// --- content board ----------------------------------------------------------
+
+interface CardRow {
+  id: string;
+  client_id: string;
+  stage: string;
+  position: number;
+  title: string;
+  kind: string;
+  note: string | null;
+  due_date: string | null;
+  link: string | null;
+  stats: Record<string, number>;
+  approved_at: string | null;
+  created_role: string;
+  created_at: string;
+  updated_at: string;
+}
+
+const CARD_COLUMNS =
+  "id, client_id, stage, position, title, kind, note, due_date, link, stats, approved_at, created_role, created_at, updated_at";
+
+/** By id, or by title within one client. `exact` (used by delete_card) demands
+ *  the whole title, so a deletion can never land on a near match. */
+async function resolveCard(
+  db: SupabaseClient,
+  reference: string,
+  clientReference: string | undefined,
+  exact = false,
+): Promise<CardRow> {
+  const value = reference.trim();
+  if (!value) throw new ToolError("Card reference is empty.");
+
+  if (UUID.test(value)) {
+    const { data } = await db.from("portal_board_cards").select(CARD_COLUMNS).eq("id", value).maybeSingle();
+    if (!data) throw new ToolError(`No card with id ${value}.`);
+    return data as CardRow;
+  }
+  if (!clientReference) {
+    throw new ToolError("Card titles are only unique within a client — pass `client` as well, or use the card id.");
+  }
+
+  const client = await resolveClient(db, clientReference);
+  const { data: matches } = await db
+    .from("portal_board_cards")
+    .select(CARD_COLUMNS)
+    .eq("client_id", client.id)
+    .ilike("title", `%${value.replace(/[%_]/g, (c) => "\\" + c)}%`)
+    .limit(10);
+
+  const rows = (matches ?? []) as CardRow[];
+  const same = rows.filter((row) => row.title.toLowerCase() === value.toLowerCase());
+  if (same.length === 1) return same[0];
+  if (rows.length === 0) throw new ToolError(`${client.name} has no card matching "${value}".`);
+  if (exact || rows.length > 1) {
+    throw new ToolError(
+      `"${value}" ${exact ? "is not one exact card title" : `matches ${rows.length} cards`}: ${rows
+        .map((row) => `${row.title} (${row.id})`)
+        .join(", ")}. Use the id.`,
+    );
+  }
+  return rows[0];
+}
+
+async function columnEnd(db: SupabaseClient, clientId: string, stage: string): Promise<number> {
+  const { data } = await db
+    .from("portal_board_cards")
+    .select("position")
+    .eq("client_id", clientId)
+    .eq("stage", stage);
+  return endPosition(((data ?? []) as { position: number }[]).map((row) => row.position));
+}
+
+function boardFields(args: Record<string, unknown>): Record<string, unknown> {
+  try {
+    return cardFields(args);
+  } catch (error) {
+    if (error instanceof BoardInputError) throw new ToolError(error.message);
+    throw error;
+  }
+}
+
 // --- tools ------------------------------------------------------------------
 
 const TOOLS = [
@@ -762,6 +845,80 @@ const TOOLS = [
           description: "Original file name; only its extension is kept. Defaults to .png.",
         },
       },
+    },
+  },
+  {
+    name: "list_cards",
+    description:
+      "Read a client's content board (Plánovač obsahu, the kanban the client sees on their subdomain): every card with its column, kind, publish date, note, link and stats, grouped by column in board order.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        client: { type: "string", description: "Client id, access code, or name." },
+        stage: { type: "string", description: "Only this column (key or title). Optional." },
+      },
+      required: ["client"],
+    },
+  },
+  {
+    name: "create_card",
+    description:
+      "Add a card to a client's content board. The client sees it at once. Columns: napady (Návrhy na reely), zabery (Čeká na záběry), vyroba (Ve výrobě), schvaleni (Ke schválení), naplanovano (Naplánováno), zverejneno (Zveřejněno). Write title and note in formal Czech for the client.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        client: { type: "string", description: "Client id, access code, or name." },
+        title: { type: "string", description: "1–200 characters." },
+        kind: { type: "string", description: "video, carousel, story, linkedin or jine. Defaults to video." },
+        stage: { type: "string", description: "Column key or title. Defaults to napady." },
+        due_date: { type: "string", description: "Publish date, YYYY-MM-DD or D. M. YYYY." },
+        note: { type: "string", description: "What the post is, what to film, by when. At most 2000 characters." },
+        link: { type: "string", description: "https link (the published post, a script…). Optional." },
+      },
+      required: ["client", "title"],
+    },
+  },
+  {
+    name: "update_card",
+    description:
+      "Change a board card: rename it, move it to another column (it lands at the end), change kind, date, note, link, or fill the stats after publishing. Only the fields you pass are touched; stats are merged into the existing ones. An empty string clears note, link or due_date.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        card: { type: "string", description: "Card id, or its title (or part of it) when `client` is given." },
+        client: { type: "string", description: "Required when `card` is a title." },
+        title: { type: "string" },
+        kind: { type: "string" },
+        stage: { type: "string", description: "Column key or title." },
+        due_date: { type: "string" },
+        note: { type: "string" },
+        link: { type: "string" },
+        stats: {
+          type: "object",
+          description: "Whole numbers: views, likes, saves, shares, follows.",
+          properties: {
+            views: { type: "number" },
+            likes: { type: "number" },
+            saves: { type: "number" },
+            shares: { type: "number" },
+            follows: { type: "number" },
+          },
+        },
+      },
+      required: ["card"],
+    },
+  },
+  {
+    name: "delete_card",
+    description:
+      "Delete a board card for good (the client stops seeing it at once; no undo). Prefer update_card when the idea only changes. Pass the card id, or its exact full title with `client`.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        card: { type: "string", description: "Card id, or the exact full title when `client` is given." },
+        client: { type: "string", description: "Required when `card` is a title." },
+      },
+      required: ["card"],
     },
   },
 ] as const;
@@ -1253,6 +1410,77 @@ const HANDLERS: Record<string, ToolHandler> = {
     const { data, error } = await db.from("testimonials").insert(insert).select().single();
     if (error) throw new ToolError(error.message);
     return { testimonial: data, note: "Published to the site now." };
+  },
+
+  async list_cards(db, args) {
+    const client = await resolveClient(db, requireString(args, "client"));
+    const only = args.stage !== undefined ? (boardFields({ stage: args.stage }).stage as string) : null;
+    let query = db
+      .from("portal_board_cards")
+      .select(CARD_COLUMNS)
+      .eq("client_id", client.id)
+      .order("position", { ascending: true });
+    if (only) query = query.eq("stage", only);
+
+    const { data, error } = await query;
+    if (error) throw new ToolError(error.message);
+    const cards = (data ?? []) as CardRow[];
+    return {
+      client: { id: client.id, name: client.name },
+      columns: STAGES.filter((stage) => !only || stage.key === only).map((stage) => ({
+        stage: stage.key,
+        label: stage.label,
+        cards: cards.filter((card) => card.stage === stage.key),
+      })),
+    };
+  },
+
+  async create_card(db, args) {
+    const client = await resolveClient(db, requireString(args, "client"));
+    const { client: _client, ...rest } = args;
+    const fields = boardFields({ kind: "video", stage: "napady", ...rest });
+    if (!fields.title) throw new ToolError("`title` is required.");
+    const { data, error } = await db
+      .from("portal_board_cards")
+      .insert({
+        ...fields,
+        client_id: client.id,
+        position: await columnEnd(db, client.id, fields.stage as string),
+        created_role: "admin",
+        created_by: null,
+      })
+      .select(CARD_COLUMNS)
+      .single();
+    if (error) throw new ToolError(error.message);
+    return { card: data, client: client.name };
+  },
+
+  async update_card(db, args) {
+    const card = await resolveCard(db, requireString(args, "card"), args.client as string | undefined);
+    const { card: _card, client: _client, ...rest } = args;
+    const patch = boardFields(rest);
+    if (Object.keys(patch).length === 0) throw new ToolError("Nothing to change — pass at least one field.");
+
+    if (patch.stats) patch.stats = { ...(card.stats ?? {}), ...(patch.stats as Record<string, number>) };
+    if (patch.stage && patch.stage !== card.stage) {
+      patch.position = await columnEnd(db, card.client_id, patch.stage as string);
+    }
+
+    const { data, error } = await db
+      .from("portal_board_cards")
+      .update(patch)
+      .eq("id", card.id)
+      .select(CARD_COLUMNS)
+      .single();
+    if (error) throw new ToolError(error.message);
+    return { card: data, before: { title: card.title, stage: card.stage, due_date: card.due_date } };
+  },
+
+  async delete_card(db, args) {
+    const card = await resolveCard(db, requireString(args, "card"), args.client as string | undefined, true);
+    const { error } = await db.from("portal_board_cards").delete().eq("id", card.id);
+    if (error) throw new ToolError(error.message);
+    return { deleted: { id: card.id, title: card.title, stage: card.stage, due_date: card.due_date } };
   },
 
   async prepare_image_upload(db, args) {

@@ -317,6 +317,15 @@ logu, číst chat a sbírat podklady na reporty.
 | `list_updates` / `read_chat` | Čtení logu a konverzace |
 | `send_message` | Zpráva klientovi do chatu |
 | `project_report` | Podklady pro report za období |
+| `list_cards` | Plánovač obsahu klienta: všechny karty po sloupcích |
+| `create_card` / `update_card` | Nová karta, přejmenování, přesun do sloupce (na konec), datum, poznámka, odkaz, čísla po zveřejnění (doplní se k existujícím) |
+| `delete_card` | Smazání karty — jen podle ID nebo **přesného** celého názvu |
+
+Plánovač se tak od 7. 12. 2026 ovládá jen přes MCP, **ne klikáním v adminu**
+(Vít: „nebudeme nic klikat v Chromu ručně“). Sloupce a druhy přijímá klíčem
+(`vyroba`) i názvem („Ve výrobě“); datum `2026-12-19` i `19. 12. 2026`.
+Slovník je v `portal-mcp/board.ts` a `src/test/portal-mcp-board.test.ts` hlídá,
+že je stejný jako v `src/portal/lib/board.ts`.
 
 Klienta i projekt lze pojmenovat ID, kódem nebo jménem. Když jméno sedí na víc
 záznamů, nástroj **skončí chybou a vypíše kandidáty** — netipuje, protože špatný
