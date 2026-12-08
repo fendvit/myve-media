@@ -19,6 +19,7 @@ import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from 
 import { dirname, resolve } from "path";
 import { AI_CHECK, AI_TEASER, AREA, BUSINESS, HOW_AFTER, HOW_STEPS, LEGAL, OFFER, OG_IMAGE, PAGES, SERVICES, SITE, breadcrumbLd, businessLd, serviceLd } from "../src/seo/content";
 import { BLOG_META, czDate, parts, postLd, sortPosts, type BlogPost } from "../src/blog/types";
+import { richText } from "../src/seo/richText";
 
 const DIST = resolve("dist");
 
@@ -180,7 +181,7 @@ ${HOW_STEPS.map((s) => `<section><h2>${esc(s.number)} ${esc(s.title)}</h2><p>${e
       lds: [breadcrumbLd([{ name: "MYVE", path: "/" }, { name: "Projekty", path: "/projekty" }, { name: p.title, path }]),
             { "@context": "https://schema.org", "@type": "CreativeWork", name: p.title, url: `${SITE}${path}`, description: p.description,
               image: p.image_url, creator: { "@id": `${SITE}/#business` }, ...(p.external_url ? { sameAs: p.external_url } : {}) }],
-      body: `<main><p><a href="/projekty">Projekty</a></p><h1>${esc(p.title)}</h1>${para(p.description)}${para(p.detailed_description)}${
+      body: `<main><p><a href="/projekty">Projekty</a></p><h1>${esc(p.title)}</h1>${para(p.description)}${richText(p.detailed_description)}${
         p.result_text ? `<h2>Výsledek</h2>${para(p.result_text)}` : ""}${
         p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(p.title)}" width="1280" height="720" style="max-width:100%;height:auto">` : ""}${
         p.external_url ? `<p><a href="${esc(p.external_url)}" rel="noopener">Živý projekt: ${esc(p.external_url)}</a></p>` : ""}</main>` });
