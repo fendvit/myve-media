@@ -1,0 +1,101 @@
+{
+  "slug": "jak-vytvorit-web-pomoci-ai",
+  "title": "Jak vytvořit web pomocí AI: postup, možnosti a na co si dát pozor",
+  "seoTitle": "Jak vytvořit web pomocí AI: postup a úskalí | MYVE",
+  "description": "Jak vytvořit web pomocí umělé inteligence krok za krokem, co AI zvládne sama, kde potřebuje člověka a na co si dát pozor, aby web přiváděl zákazníky.",
+  "date": "2026-12-08",
+  "query": "jak vytvořit web pomocí ai",
+  "lead": "Web pomocí AI vytvoříte tak, že si nejdříve ujasníte, co má web pro vaši firmu dělat a pro koho je, a teprve potom necháte umělou inteligenci připravit strukturu, texty, návrh vzhledu nebo kód. AI práci výrazně zrychlí, ale sama neví, co je o vaší firmě pravda, a neohlídá, jestli web funguje na mobilu a jestli ho najde Google. Výsledek proto musí projít člověk: zkontrolovat fakta, otestovat web a připravit ho pro vyhledávače.",
+  "sections": [
+    {
+      "h2": "Co dnes umělá inteligence při tvorbě webu zvládne",
+      "text": [
+        "Umělá inteligence se při tvorbě webu dá použít ve dvou podobách. První jsou hotové nástroje, které z krátkého popisu firmy vygenerují celý web ve svém vlastním editoru. Druhou jsou jazykové modely a asistenti pro programování, kteří pomáhají napsat texty, navrhnout rozvržení stránek a vytvořit kód, který pak běží kdekoliv.",
+        "V obou případech AI dobře zvládá práci, která dříve zabrala hodiny: první verzi struktury webu, návrhy nadpisů a textů, varianty rozvržení, úpravy kódu nebo popisky obrázků. Co nezvládá sama, je rozhodnout, co má web vaší firmě přinést, a ověřit, že všechno, co na webu stojí, je pravda."
+      ]
+    },
+    {
+      "h2": "Krok 1: ujasněte si, k čemu web potřebujete",
+      "text": [
+        "Než otevřete jakýkoliv nástroj, odpovězte si na tři otázky. Kdo je váš zákazník a co hledá? Co má udělat, když na web přijde: zavolat, poslat poptávku, rezervovat termín, nebo nakoupit? A čím se lišíte od konkurence ve svém oboru a regionu?",
+        "Na těchto odpovědích závisí všechno ostatní. Když je AI nedostane, napíše obecný web, který by mohl patřit komukoliv. Když je dostane, může připravit texty a strukturu, které mluví k vašim zákazníkům."
+      ]
+    },
+    {
+      "h2": "Krok 2: nechte AI připravit strukturu a první texty",
+      "text": [
+        "S jasným zadáním požádejte AI o návrh struktury: jaké stránky web potřebuje, co bude na úvodní stránce a v jakém pořadí, kde bude kontakt a formulář. Potom si nechte připravit první verze textů pro jednotlivé stránky.",
+        "Do zadání vkládejte skutečné podklady: seznam služeb, ceník, pracovní dobu, oblast, kde působíte, reference a odpovědi na otázky, které vám zákazníci kladou nejčastěji. Čím víc pravdivých informací AI dostane, tím méně si toho domyslí."
+      ]
+    },
+    {
+      "h2": "Krok 3: zkontrolujte každé tvrzení",
+      "text": [
+        "Jazykové modely umí psát přesvědčivě i o věcech, které nejsou pravda. Na firemním webu tak snadno vznikne věta o letech praxe, certifikátu, záruce nebo počtu spokojených zákazníků, kterou jste nikdy neřekli. Taková věta může zákazníka zklamat a v horším případě i porušit pravidla poctivé reklamy.",
+        "Projděte proto každý text a ponechte jen to, co umíte doložit. Zároveň text přečtěte nahlas: pokud zní obecně nebo jako překlad z angličtiny, upravte ho tak, jak byste to řekli zákazníkovi do telefonu."
+      ]
+    },
+    {
+      "h2": "Krok 4: vzhled, fotografie a mobil",
+      "text": [
+        "AI nástroje často nabízejí podobné šablony, a proto weby vytvořené stejným nástrojem vypadají podobně. Rozdíl dělají vlastní fotografie vaší práce, vašich lidí a provozovny. Ilustrační obrázky vygenerované umělou inteligencí na firemním webu působí neosobně a u fotografií „vaší“ práce mohou zákazníka uvést v omyl.",
+        "Většina návštěvníků dnes přichází z mobilu. Web proto otestujte na skutečném telefonu: jestli se dá pohodlně číst, jestli tlačítka a formulář fungují palcem a jestli se stránka rychle načte i na slabším připojení."
+      ]
+    },
+    {
+      "h2": "Krok 5: připravte web pro Google i pro AI vyhledávače",
+      "text": [
+        "Web, který nikdo nenajde, zákazníky nepřivede. Vygenerovaný web často vypadá hotově, ale chybí mu technický základ, podle kterého vyhledávače stránky čtou a řadí. Zkontrolujte proto alespoň tyto body:"
+      ],
+      "bullets": [
+        "Každá stránka má vlastní titulek a popis, které odpovídají tomu, co lidé hledají.",
+        "Nadpisy mají správnou hierarchii a obrázky mají popisky.",
+        "Obsah je čitelný i bez spuštění JavaScriptu, aby ho vyhledávače přečetly celý.",
+        "Web má mapu stránek (sitemap) a je přidaný do Google Search Console.",
+        "Strukturovaná data popisují vaši firmu, adresu, kontakt a služby.",
+        "Soubor llms.txt a jasné odpovědi na časté otázky usnadňují práci nástrojům jako ChatGPT nebo Perplexity."
+      ]
+    },
+    {
+      "h2": "Krok 6: propojte formulář a postarejte se o provoz",
+      "text": [
+        "Web má poptávku nejen zachytit, ale také ji dovést k vám. Zkontrolujte, kam formulář posílá zprávy, jestli zákazník dostane potvrzení a jestli se poptávka nikde neztratí. Tady se vyplatí jednoduchá automatizace, která poptávku zapíše do tabulky nebo CRM a připomene vám, když na ni nikdo neodpověděl. Jak to funguje, popisujeme na stránce [automatizace pro firmy](/automatizace-pro-firmy).",
+        "Po spuštění web potřebuje doménu, hosting, zabezpečení, zálohy a občasné úpravy. Ujasněte si dopředu, kdo se o to bude starat, a ověřte si, že doména je registrovaná na vaši firmu."
+      ]
+    },
+    {
+      "h2": "Udělat si web s AI sami, nebo ho nechat postavit",
+      "text": [
+        "Pokud potřebujete jednoduchou prezentaci a máte čas se tvorbě věnovat, AI nástroj vám může stačit. Počítejte ale s tím, že kontrola textů, fotografie, test na mobilu a příprava pro vyhledávače zůstávají na vás. Pokud má web přivádět poptávky, napojit se na vaše systémy nebo se odlišit od konkurence, vyplatí se ho svěřit někomu, kdo to dělá denně.",
+        "My umělou inteligenci při stavbě webů používáme jako nástroj, který práci zrychluje. Weby ale stavíme ve vlastním kódu, nejdříve pro mobil, s technickým SEO, předgenerovanými stránkami, mapou webu, souborem llms.txt a strukturovanými daty, a každý web testujeme na mobilu, tabletu i počítači. Rozsah, termín i cenu znáte předem. Více najdete na stránce [tvorba webů pro firmy](/tvorba-webu). Kolik taková práce stojí a na co se při porovnávání nabídek ptát, rozebíráme v článku [kolik stojí webové stránky pro firmu](/blog/kolik-stoji-webove-stranky-pro-firmu)."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Dá se web vytvořit jen pomocí AI, bez programátora?",
+      "a": "Jednoduchou prezentaci ano, hotové AI nástroje to umožňují. Kontrolu textů, test na mobilu a přípravu pro vyhledávače ale musí udělat člověk, jinak web snadno obsahuje nepravdivé údaje nebo ho nikdo nenajde."
+    },
+    {
+      "q": "Pozná Google, že web napsala umělá inteligence?",
+      "a": "Google podle svých pravidel neposuzuje, kdo text napsal, ale jestli je užitečný a pravdivý. Problém nastává u obecných textů vyráběných ve velkém, které čtenáři nic nového nedají."
+    },
+    {
+      "q": "Komu patří web vytvořený v AI nástroji?",
+      "a": "Záleží na podmínkách nástroje. Některé weby lze provozovat jen v editoru, ve kterém vznikly, a přenést jinam je obtížné. Ověřte si to dřív, než do webu vložíte práci."
+    },
+    {
+      "q": "Jak zjistím, jestli můj web vidí ChatGPT a Google AI?",
+      "a": "Můžete použít naši bezplatnou [AI kontrolu webu](/ai-kontrola-webu), která za několik sekund ukáže, jak dobře váš web umělá inteligence přečte, a co je potřeba opravit."
+    },
+    {
+      "q": "Kolik stojí web postavený s pomocí AI u vás?",
+      "a": "Podle rozsahu. Po krátkém hovoru dostanete cenu a termín dřív, než cokoliv začne. Konzultace je zdarma a nezávazná."
+    }
+  ],
+  "related": [
+    { "label": "Tvorba webů pro firmy", "path": "/tvorba-webu" },
+    { "label": "AI kontrola webu zdarma", "path": "/ai-kontrola-webu" },
+    { "label": "Kolik stojí webové stránky pro firmu", "path": "/blog/kolik-stoji-webove-stranky-pro-firmu" }
+  ]
+}
