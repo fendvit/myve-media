@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:dev": "vite build --mode development",
-    "build:native": "vite build --mode native",
+    "build:native": "vite build --mode native && node scripts/check-native-env.mjs",
     "icons": "tsx scripts/generate-app-icons.ts",
     "sync:native": "npm run build:native && cap sync android",
     "build:aab": "npm run sync:native && tsx scripts/build-aab.ts",
