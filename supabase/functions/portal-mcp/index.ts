@@ -16,6 +16,7 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.48.1";
 import { markdownToHtml } from "./markdown.ts";
 import { BoardInputError, cardFields, endPosition, STAGES } from "./board.ts";
+import { FILE_COLUMNS, FILE_TOOLS, UPLOAD_URL as UPLOAD_URL_PUBLIC, WorkerError, describeFile, worker } from "./files.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -921,6 +922,7 @@ const TOOLS = [
       required: ["card"],
     },
   },
+  ...FILE_TOOLS,
 ] as const;
 
 type ToolHandler = (
@@ -1501,6 +1503,144 @@ const HANDLERS: Record<string, ToolHandler> = {
       note:
         "Single use, expires in two hours. PUT the bytes with a Content-Type header, then pass public_url to create_reference or create_partner.",
     };
+  },
+  // --- Soubory (2026-12-11) ------------------------------------------------
+  async list_files(db, args) {
+    let query = db.from("portal_files").select(FILE_COLUMNS).order("created_at", { ascending: false });
+    let clientName: string | null = null;
+    if (typeof args.client === "string" && args.client.trim()) {
+      const client = await resolveClient(db, args.client);
+      query = query.eq("client_id", client.id);
+      clientName = client.name;
+    } else if (args.waiting_for_pc !== true) {
+      throw new ToolError("Pass `client`, or `waiting_for_pc: true` for every client.");
+    }
+    if (args.waiting_for_pc === true) query = query.eq("sender_role", "client").is("stored_at", null);
+    const { data, error } = await query.limit(500);
+    if (error) throw new ToolError(error.message);
+    const rows = (data ?? []) as Record<string, unknown>[];
+    // Client names, so the PC can file a download without another call.
+    const ids = [...new Set(rows.map((row) => row.client_id as string))];
+    const names = new Map<string, string>();
+    if (ids.length) {
+      const { data: clients } = await db.from("portal_clients").select("id, name").in("id", ids);
+      for (const c of (clients ?? []) as { id: string; name: string }[]) names.set(c.id, c.name);
+    }
+    return {
+      client: clientName,
+      files: rows.map((row) => ({ ...describeFile(row), client_name: names.get(row.client_id as string) ?? null })),
+    };
+  },
+
+  async share_file(db, args) {
+    const client = await resolveClient(db, requireString(args, "client"));
+    const name = requireString(args, "name");
+    const size = Number(args.size_bytes);
+    if (!Number.isFinite(size) || size < 0) throw new ToolError("`size_bytes` must be a whole number of bytes.");
+    let projectId: string | null = null;
+    if (typeof args.project === "string" && args.project.trim()) {
+      projectId = (await resolveProject(db, args.project, client.id)).id;
+    }
+    try {
+      const start = await worker<{ key: string; uploadId: string; partSize: number; token: string }>("/admin/f/start", {
+        clientId: client.id,
+        projectId,
+        name,
+        size,
+        type: typeof args.content_type === "string" ? args.content_type : "",
+      });
+      return {
+        client: client.name,
+        key: start.key,
+        upload_id: start.uploadId,
+        upload_token: start.token,
+        part_size: start.partSize,
+        part_count: Math.max(1, Math.ceil(size / start.partSize)),
+        part_url: `${UPLOAD_URL_PUBLIC}/u/part?key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}&n=<part number, from 1>`,
+        next: "PUT each part (bytes [(n-1)*part_size, n*part_size)) with header X-Upload-Token, collect {partNumber, etag}, then call finish_file_share.",
+      };
+    } catch (err) {
+      if (err instanceof WorkerError) throw new ToolError(err.message);
+      throw err;
+    }
+  },
+
+  async finish_file_share(db, args) {
+    const key = requireString(args, "key");
+    const parts = Array.isArray(args.parts) ? args.parts : [];
+    if (!parts.length) throw new ToolError("`parts` is empty.");
+    let object: { size: number; clientId: string; projectId: string | null; name: string; contentType: string };
+    try {
+      object = await worker("/u/complete", { key, uploadId: requireString(args, "upload_id"), parts }, {
+        "X-Upload-Token": requireString(args, "upload_token"),
+      });
+    } catch (err) {
+      if (err instanceof WorkerError) throw new ToolError(err.message);
+      throw err;
+    }
+    const { data, error } = await db
+      .from("portal_files")
+      .insert({
+        client_id: object.clientId,
+        project_id: object.projectId,
+        storage_key: key,
+        name: object.name,
+        content_type: object.contentType || "application/octet-stream",
+        size_bytes: object.size,
+        sender_role: "admin",
+      })
+      .select(FILE_COLUMNS)
+      .single();
+    if (error) {
+      await worker("/admin/shared-delete", { key }).catch(() => undefined);
+      throw new ToolError(error.message);
+    }
+    const row = data as Record<string, unknown>;
+    // The client's push, the same one the portal sends for a file from MYVE.
+    const push = await fetch(`${SUPABASE_URL}/functions/v1/send-push`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${SERVICE_ROLE_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "file", file_id: row.id }),
+    })
+      .then((r) => r.json())
+      .catch(() => null);
+    return { file: describeFile(row), push };
+  },
+
+  async mark_file_stored(db, args) {
+    const id = requireString(args, "file");
+    const size = Number(args.size_bytes);
+    const { data: row, error } = await db.from("portal_files").select(FILE_COLUMNS).eq("id", id).maybeSingle();
+    if (error) throw new ToolError(error.message);
+    if (!row) throw new ToolError(`No file with id ${id}.`);
+    const file = row as Record<string, unknown>;
+    if (file.sender_role !== "client") throw new ToolError("Only a client upload is moved to our PC; files from MYVE stay for the client to download.");
+    if (Number(file.size_bytes) !== size) throw new ToolError(`Size ${size} differs from the stored ${file.size_bytes}; not marked.`);
+    try {
+      // Bytes first: a row marked saved whose R2 copy survives would cost storage for ever.
+      await worker("/admin/shared-delete", { key: file.storage_key, size });
+    } catch (err) {
+      if (err instanceof WorkerError) throw new ToolError(err.message);
+      throw err;
+    }
+    const { data, error: updateError } = await db
+      .from("portal_files")
+      .update({ stored_at: new Date().toISOString() })
+      .eq("id", id)
+      .select(FILE_COLUMNS)
+      .single();
+    if (updateError) throw new ToolError(updateError.message);
+    return { file: describeFile(data as Record<string, unknown>) };
+  },
+
+  async delete_file(db, args) {
+    const id = requireString(args, "file");
+    const { data, error } = await db.from("portal_files").delete().eq("id", id).select(FILE_COLUMNS);
+    if (error) throw new ToolError(error.message);
+    const row = (data ?? [])[0] as Record<string, unknown> | undefined;
+    if (!row) throw new ToolError(`No file with id ${id}.`);
+    if (!row.stored_at) await worker("/admin/shared-delete", { key: row.storage_key }).catch(() => undefined);
+    return { deleted: describeFile(row) };
   },
 };
 

@@ -173,6 +173,12 @@ async function checkUploadToken(env: Env, token: string | null, key: string, upl
   if (!sameString(sig, expected)) throw new HttpError(401, "bad_upload_token");
 }
 
+/** True when the request carries our PC's / the portal MCP's admin token. */
+function isAdmin(request: Request, env: Env): boolean {
+  const token = /^Bearer (.+)$/.exec(request.headers.get("Authorization") ?? "")?.[1] ?? "";
+  return Boolean(env.ADMIN_TOKEN) && sameString(token, env.ADMIN_TOKEN);
+}
+
 function checkAdmin(request: Request, env: Env) {
   const token = /^Bearer (.+)$/.exec(request.headers.get("Authorization") ?? "")?.[1] ?? "";
   if (!env.ADMIN_TOKEN || !sameString(token, env.ADMIN_TOKEN)) throw new HttpError(401, "admin_only");
@@ -231,9 +237,10 @@ type SharedRow = {
   size_bytes: number;
   sender_role: "admin" | "client";
   created_at: string;
+  stored_at: string | null;
 };
 
-const SHARED_COLUMNS = "id,client_id,project_id,storage_key,name,content_type,size_bytes,sender_role,created_at";
+const SHARED_COLUMNS = "id,client_id,project_id,storage_key,name,content_type,size_bytes,sender_role,created_at,stored_at";
 
 /** Download links live this long; the portal re-asks before they run out. */
 const LINK_TTL = 3600;
@@ -317,9 +324,11 @@ async function route(request: Request, env: Env): Promise<Response> {
     const uploadId = body.uploadId ?? "";
     await checkUploadToken(env, request.headers.get("X-Upload-Token"), key, uploadId);
     const shared = SHARED_KEY.test(key);
-    // A shared file becomes a portal_files row written with the uploader's own
-    // token, so ask for the session before R2 assembles anything.
-    const who = shared ? await caller(request, env) : null;
+    // A shared file becomes a portal_files row. From the portal it is written
+    // with the uploader's own token, so ask for the session before R2 assembles
+    // anything; the portal MCP (admin token) writes the row itself afterwards.
+    const asAdmin = shared && isAdmin(request, env);
+    const who = shared && !asAdmin ? await caller(request, env) : null;
     const parts = (body.parts ?? [])
       .filter((p) => Number.isInteger(p?.partNumber) && typeof p?.etag === "string")
       .sort((a, b) => a.partNumber - b.partNumber);
@@ -330,7 +339,18 @@ async function route(request: Request, env: Env): Promise<Response> {
       await env.BUCKET.delete(key);
       throw new HttpError(422, "size_mismatch");
     }
-    if (!shared || !who) return json(describe(obj, "prijato"));
+    if (!shared) return json(describe(obj, "prijato"));
+    if (asAdmin) {
+      const meta = obj.customMetadata ?? {};
+      return json({
+        size: obj.size,
+        clientId: meta.clientId,
+        projectId: meta.projectId || null,
+        name: meta.name ? decodeURIComponent(meta.name) : key.split("/").pop(),
+        contentType: obj.httpMetadata?.contentType || "application/octet-stream",
+      });
+    }
+    if (!who) throw new HttpError(401, "no_session");
 
     const m = obj.customMetadata ?? {};
     const res = await rest(env, who, `portal_files?select=${SHARED_COLUMNS}`, {
@@ -429,6 +449,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     // Through RLS with the caller's token: another client's file is simply not there.
     const row = await visible<SharedRow>(env, who, `portal_files?id=eq.${body.fileId}&select=${SHARED_COLUMNS}`);
     if (!row || !SHARED_KEY.test(row.storage_key)) throw new HttpError(404, "file_gone");
+    if (row.stored_at) throw new HttpError(410, "saved_by_myve");
     const exp = Math.floor(Date.now() / 1000) + LINK_TTL;
     const sig = await linkSignature(env, row.storage_key, exp);
     const link = new URL("/f/get", url.origin);
@@ -487,6 +508,51 @@ async function route(request: Request, env: Env): Promise<Response> {
     return json({ ok: true });
   }
 
+  // ---- Soubory, MYVE side (portal MCP and our PC, admin token)
+
+  // MYVE shares a file with a client (portal MCP share_file).
+  if (path === "/admin/f/start" && request.method === "POST") {
+    checkAdmin(request, env);
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const name = String(body.name ?? "").trim().slice(0, 300);
+    const size = Number(body.size);
+    const type = String(body.type ?? "").slice(0, 100);
+    if (!isUuid(body.clientId)) throw new HttpError(400, "bad_client");
+    if (body.projectId != null && !isUuid(body.projectId)) throw new HttpError(400, "bad_project");
+    if (!name || !Number.isFinite(size) || size < 0) throw new HttpError(400, "bad_file");
+    if (!isAllowedSharedFile(name)) throw new HttpError(415, "file_type_not_allowed");
+    if (size > MAX_FILE_BYTES) throw new HttpError(413, "file_too_big");
+    const stored = (await listAll(env, "files/")).reduce((sum, o) => sum + o.size, 0);
+    if (stored + size > MAX_SHARED_TOTAL_BYTES) throw new HttpError(507, "storage_full");
+    const rand = b64url(crypto.getRandomValues(new Uint8Array(6)).buffer).slice(0, 8).toLowerCase();
+    const key = sharedFileKey(String(body.clientId), name, new Date(), rand.replace(/[^a-z0-9]/g, "x"));
+    const upload = await env.BUCKET.createMultipartUpload(key, {
+      httpMetadata: { contentType: type || "application/octet-stream" },
+      customMetadata: {
+        name: encodeURIComponent(name),
+        size: String(size),
+        clientId: String(body.clientId),
+        projectId: body.projectId ? String(body.projectId) : "",
+        uploadedBy: "myve",
+        uploadedAt: new Date().toISOString(),
+      },
+    });
+    return json({ key, uploadId: upload.uploadId, partSize: PART_SIZE, token: await uploadToken(env, key, upload.uploadId) });
+  }
+
+  // The bytes of a shared file go: our PC saved a client upload, or the file was deleted.
+  if (path === "/admin/shared-delete" && request.method === "POST") {
+    checkAdmin(request, env);
+    const body = (await request.json().catch(() => ({}))) as { key?: unknown; size?: unknown };
+    const key = String(body.key ?? "");
+    if (!SHARED_KEY.test(key)) throw new HttpError(400, "bad_key");
+    const head = await env.BUCKET.head(key);
+    if (!head) return json({ ok: true, already: true });
+    if (body.size != null && Number(body.size) !== head.size) throw new HttpError(409, "size_differs");
+    await env.BUCKET.delete(key);
+    return json({ ok: true });
+  }
+
   // ---- our PC only
   if (path === "/admin/pending" && request.method === "GET") {
     checkAdmin(request, env);
@@ -503,7 +569,8 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   if (path === "/admin/object" && request.method === "GET") {
     checkAdmin(request, env);
-    const obj = await env.BUCKET.get(keyParam(url));
+    // Pending footage, or a client's shared upload our PC pulls (Soubory).
+    const obj = await env.BUCKET.get(uploadKeyParam(url));
     if (!obj) throw new HttpError(404, "gone");
     return new Response(obj.body, {
       headers: { "Content-Length": String(obj.size), "Content-Type": "application/octet-stream" },

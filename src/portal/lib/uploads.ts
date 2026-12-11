@@ -36,6 +36,7 @@ const MESSAGES: Record<string, string> = {
   file_gone: "Tento soubor už v portálu není.",
   cannot_delete: "Tento soubor smazat nemůžete.",
   link_expired: "Odkaz vypršel. Zkuste soubor stáhnout znovu.",
+  saved_by_myve: "Tento soubor jsme si už uložili k sobě, v portálu se proto nestahuje.",
 };
 
 export class UploadError extends Error {

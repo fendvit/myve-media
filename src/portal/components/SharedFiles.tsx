@@ -184,7 +184,9 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
   );
 
   // Same rule as the RLS delete policy: MYVE any file, a client its own uploads.
-  const deletable = (file: PortalFile) => as === "admin" || file.sender_role === "client";
+  // A client's upload already saved by us: deleting it would free nothing, so only MYVE tidies those.
+  const deletable = (file: PortalFile) =>
+    as === "admin" || (file.sender_role === "client" && !file.stored_at);
   const anyDeletable = files.some(deletable);
 
   const intro =
@@ -262,6 +264,8 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
           {files.map((file) => {
             const Icon = KIND_ICON[sharedFileKind(file.name)];
             const state = rows[file.id] ?? { phase: "idle" };
+            // A client upload our PC already pulled is no longer in R2: no download, a status instead.
+            const archived = file.sender_role === "client" && Boolean(file.stored_at);
             const canDelete = deletable(file);
             const from = file.sender_role === "admin" ? "Od MYVE" : as === "admin" ? "Od klienta" : "Od vás";
             const isNew = newIds.has(file.id);
@@ -289,11 +293,12 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
               <li key={file.id} className="flex items-center">
                 <button
                   type="button"
+                  disabled={archived}
                   onClick={() => void download(file)}
-                  onPointerEnter={() => prefetchLink(file.id)}
-                  onTouchStart={() => prefetchLink(file.id)}
-                  className="group min-w-0 flex-1 flex items-center gap-2.5 sm:gap-3 pl-3 pr-1 py-3 sm:px-4 text-left hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors"
-                  aria-label={`Stáhnout ${file.name}`}
+                  onPointerEnter={() => !archived && prefetchLink(file.id)}
+                  onTouchStart={() => !archived && prefetchLink(file.id)}
+                  className="group min-w-0 flex-1 flex items-center gap-2.5 sm:gap-3 pl-3 pr-1 py-3 sm:px-4 text-left enabled:hover:bg-secondary/60 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors"
+                  aria-label={archived ? `${file.name}, uloženo u MYVE` : `Stáhnout ${file.name}`}
                 >
                   <span className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground">
                     <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden />
@@ -313,7 +318,12 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                         "Stahování spuštěno"
                       ) : (
                         // Each part stays whole; a narrow row wraps between them, never inside a date.
-                        [from, formatBytes(file.size_bytes), shortDate(file.created_at)].map((part, i) => (
+                        [
+                          from,
+                          formatBytes(file.size_bytes),
+                          shortDate(file.created_at),
+                          ...(archived ? [as === "admin" ? "uloženo v počítači" : "uloženo u MYVE"] : []),
+                        ].map((part, i) => (
                           <span key={i} className="whitespace-nowrap">
                             {i > 0 && <span aria-hidden>· </span>}
                             {part}
@@ -325,13 +335,17 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                   <span
                     className={[
                       "grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors",
-                      state.phase === "done" ? "text-primary" : "text-foreground group-hover:bg-card",
+                      archived
+                        ? "text-muted-foreground"
+                        : state.phase === "done"
+                          ? "text-primary"
+                          : "text-foreground group-hover:bg-card",
                     ].join(" ")}
                     aria-hidden
                   >
                     {state.phase === "preparing" ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
-                    ) : state.phase === "done" ? (
+                    ) : state.phase === "done" || archived ? (
                       <Check className="h-5 w-5" />
                     ) : (
                       <Download className="h-5 w-5" />

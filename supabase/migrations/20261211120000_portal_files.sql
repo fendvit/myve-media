@@ -29,6 +29,11 @@ create table public.portal_files (
   sender_role  text not null check (sender_role in ('admin', 'client')),
   uploaded_by  uuid references auth.users(id) on delete set null,
   created_at   timestamptz not null default now(),
+  -- A client's upload is pulled to our PC, verified and deleted from R2 (Vít,
+  -- 2026-12-11: „pc dowloand it automatically and we can delete it from the r2
+  -- so we can stay free“). Set only by the service role (portal MCP
+  -- mark_file_stored); from then on the portal shows „Uloženo u MYVE“.
+  stored_at    timestamptz,
   constraint portal_files_key_matches_client
     check (split_part(storage_key, '/', 2) = client_id::text)
 );
@@ -46,9 +51,17 @@ security definer
 set search_path = public
 as $$
 begin
-  new.uploaded_by := auth.uid();
-  new.sender_role := case when public.portal_is_admin() then 'admin' else 'client' end;
-  new.created_at  := now();
+  new.created_at := now();
+  new.stored_at  := null;
+  -- The portal MCP (service role, no user) shares files as MYVE; anyone else
+  -- is whoever the session says.
+  if coalesce(auth.role(), '') = 'service_role' then
+    new.sender_role := 'admin';
+    new.uploaded_by := null;
+  else
+    new.uploaded_by := auth.uid();
+    new.sender_role := case when public.portal_is_admin() then 'admin' else 'client' end;
+  end if;
 
   if new.project_id is not null and not exists (
     select 1 from public.portal_projects p

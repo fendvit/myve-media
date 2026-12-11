@@ -288,6 +288,73 @@ describe("Soubory download links", () => {
   });
 });
 
+describe("Soubory from MYVE's side (portal MCP + our PC, admin token)", () => {
+  const admin = { Authorization: "Bearer admin", "Content-Type": "application/json" };
+
+  it("shares a file as MYVE: start + complete with the admin token, no user session, no row written by the Worker", async () => {
+    const start = await call("/admin/f/start", {
+      method: "POST",
+      headers: admin,
+      body: JSON.stringify({ clientId: CLIENT, name: "Smlouva.pdf", size: 4, type: "application/pdf" }),
+    });
+    expect(start.status).toBe(200);
+    const s = (await start.json()) as { key: string; uploadId: string; token: string };
+    expect(s.key.startsWith(`files/${CLIENT}/`)).toBe(true);
+    const q = `key=${encodeURIComponent(s.key)}&uploadId=${s.uploadId}`;
+    const part = await call(`/u/part?${q}&n=1`, { method: "PUT", headers: { "X-Upload-Token": s.token }, body: "%PDF" });
+    const done = await call("/u/complete", {
+      method: "POST",
+      headers: { ...admin, "X-Upload-Token": s.token },
+      body: JSON.stringify({ key: s.key, uploadId: s.uploadId, parts: [await part.json()] }),
+    });
+    expect(done.status).toBe(200);
+    expect(await done.json()).toMatchObject({ size: 4, clientId: CLIENT, name: "Smlouva.pdf", contentType: "application/pdf" });
+    // The portal MCP writes the row with the service role; the Worker never does on this path.
+    expect(db.inserted).toHaveLength(0);
+  });
+
+  it("refuses the MYVE start without the admin token", async () => {
+    const res = await call("/admin/f/start", {
+      method: "POST",
+      headers: session,
+      body: JSON.stringify({ clientId: CLIENT, name: "a.pdf", size: 1 }),
+    });
+    expect(res.status).toBe(401);
+  });
+
+  it("lets our PC download a client's shared upload and then delete it from R2 (size checked)", async () => {
+    const key = `files/${CLIENT}/20261211-100000-abcd1234-video.mov`;
+    bucket.objects.set(key, { body: new Uint8Array([1, 2, 3]), customMetadata: {} });
+    const got = await call(`/admin/object?key=${encodeURIComponent(key)}`, { headers: { Authorization: "Bearer admin" } });
+    expect(got.status).toBe(200);
+    expect(new Uint8Array(await got.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+
+    const wrong = await call("/admin/shared-delete", { method: "POST", headers: admin, body: JSON.stringify({ key, size: 99 }) });
+    expect(wrong.status).toBe(409);
+    expect(bucket.objects.has(key)).toBe(true);
+
+    const ok = await call("/admin/shared-delete", { method: "POST", headers: admin, body: JSON.stringify({ key, size: 3 }) });
+    expect(ok.status).toBe(200);
+    expect(bucket.objects.has(key)).toBe(false);
+  });
+
+  it("never deletes pending footage through the shared-file route", async () => {
+    const key = `in/${CLIENT}/obecne/x.mov`;
+    bucket.objects.set(key, { body: new Uint8Array([1]), customMetadata: {} });
+    const res = await call("/admin/shared-delete", { method: "POST", headers: admin, body: JSON.stringify({ key }) });
+    expect(res.status).toBe(400);
+    expect(bucket.objects.has(key)).toBe(true);
+  });
+
+  it("gives no download link for a client upload already moved to our PC", async () => {
+    db.visibleFiles = [
+      { id: FILE_ID, storage_key: `files/${CLIENT}/x.pdf`, name: "x.pdf", stored_at: "2026-12-11T10:00:00Z" } as never,
+    ];
+    const res = await call("/f/link", { method: "POST", headers: session, body: JSON.stringify({ fileId: FILE_ID }) });
+    expect(res.status).toBe(410);
+  });
+});
+
 describe("Soubory delete", () => {
   const KEY = `files/${CLIENT}/20261211-100000-abcd1234-a.pdf`;
   beforeEach(() => bucket.objects.set(KEY, { body: new Uint8Array([1]), customMetadata: {} }));

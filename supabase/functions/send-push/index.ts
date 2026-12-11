@@ -83,20 +83,30 @@ Deno.serve(async (req) => {
     const jwt = authHeader.replace(/^Bearer\s+/i, "");
     if (!jwt) return json({ error: "Unauthorized" }, 401);
 
-    const { data: userData, error: userError } = await admin.auth.getUser(jwt);
-    if (userError || !userData.user) return json({ error: "Unauthorized" }, 401);
-    const callerId = userData.user.id;
-
-    const { data: callerProfile } = await admin
-      .from("portal_profiles")
-      .select("role, client_id")
-      .eq("user_id", callerId)
-      .maybeSingle();
-    if (!callerProfile) return json({ error: "Forbidden" }, 403);
-    const isAdmin = callerProfile.role === "admin";
-
     const body = await req.json().catch(() => ({}));
     const kind = typeof body.kind === "string" ? body.kind : "message";
+
+    // The portal MCP (Claude sharing a file as MYVE) has no user session; it
+    // calls with the service role key, accepted for kind "file" only.
+    const asService = jwt === SERVICE_ROLE_KEY && kind === "file";
+    let callerId: string;
+    let callerProfile: { role: string; client_id: string | null } | null;
+    if (asService) {
+      callerId = "service";
+      callerProfile = { role: "admin", client_id: null };
+    } else {
+      const { data: userData, error: userError } = await admin.auth.getUser(jwt);
+      if (userError || !userData.user) return json({ error: "Unauthorized" }, 401);
+      callerId = userData.user.id;
+      const { data: profile } = await admin
+        .from("portal_profiles")
+        .select("role, client_id")
+        .eq("user_id", callerId)
+        .maybeSingle();
+      callerProfile = profile;
+    }
+    if (!callerProfile) return json({ error: "Forbidden" }, 403);
+    const isAdmin = callerProfile.role === "admin";
 
     // --- work out who should be notified, and with what ------------------
     let recipientIds: string[] = [];

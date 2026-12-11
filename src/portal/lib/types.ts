@@ -152,6 +152,8 @@ export type PortalFile = {
   /** Set by the database from whoever uploaded it. */
   sender_role: SenderRole;
   created_at: string;
+  /** A client upload our PC pulled, verified and deleted from R2 (no longer downloadable). */
+  stored_at: string | null;
 };
 
 /** Where a device is reached: `web` uses Web Push, the rest use FCM. */

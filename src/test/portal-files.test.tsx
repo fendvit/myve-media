@@ -126,6 +126,7 @@ const row = (over: Partial<PortalFile>): PortalFile => ({
   size_bytes: 2_400_000,
   sender_role: "admin",
   created_at: "2026-12-11T09:00:00Z",
+  stored_at: null,
   ...over,
 });
 
@@ -199,6 +200,17 @@ describe("Soubory screen", () => {
     expect(screen.getByRole("button", { name: "Poslat soubor klientovi" })).toBeTruthy();
   });
 
+  it("shows a client upload our PC already saved as saved, without a download or a delete", async () => {
+    files.push(row({ id: "9", name: "Záběry.mov", sender_role: "client", stored_at: "2026-12-11T10:05:00Z", created_at: "2026-11-01T10:00:00Z" }));
+    render(<SharedFiles clientId={CLIENT} as="client" />);
+    const item = await screen.findByRole("button", { name: "Záběry.mov, uloženo u MYVE" });
+    expect((item as HTMLButtonElement).disabled).toBe(true);
+    expect(item.textContent).toContain("uloženo u MYVE");
+    expect(screen.queryByRole("button", { name: "Smazat Záběry.mov" })).toBeNull();
+    fireEvent.click(item);
+    expect(downloadSharedFile).not.toHaveBeenCalled();
+  });
+
   it("shows a calm empty state with the upload button", async () => {
     files.length = 0;
     render(<SharedFiles clientId={CLIENT} as="client" />);
@@ -220,6 +232,25 @@ describe("Soubory for every client", () => {
     const admin = read("src/portal/pages/AdminClient.tsx");
     expect(admin).toContain('["files", "Soubory"]');
     expect(admin).toContain('<SharedFiles key={clientId} clientId={clientId} as="admin" />');
+  });
+
+  it("gives Claude the file tools and lets only the MCP's service call push a shared file", () => {
+    const mcp = read("supabase/functions/portal-mcp/files.ts");
+    for (const tool of ["list_files", "share_file", "finish_file_share", "mark_file_stored", "delete_file"])
+      expect(mcp).toContain(`name: "${tool}"`);
+    const handlers = read("supabase/functions/portal-mcp/index.ts");
+    // R2 copy goes before the row is marked saved: a marked row with bytes left would cost storage for ever.
+    const mark = handlers.slice(handlers.indexOf("async mark_file_stored"), handlers.indexOf("async delete_file"));
+    expect(mark.indexOf("/admin/shared-delete")).toBeLessThan(mark.indexOf("stored_at: new Date()"));
+    expect(mark).toContain('file.sender_role !== "client"');
+    const push = read("supabase/functions/send-push/index.ts");
+    expect(push).toContain('jwt === SERVICE_ROLE_KEY && kind === "file"');
+  });
+
+  it("the trigger lets only the service role share as MYVE, and clears stored_at on insert", () => {
+    const sql = read("supabase/migrations/20261211120000_portal_files.sql");
+    expect(sql).toMatch(/if coalesce\(auth\.role\(\), ''\) = 'service_role' then\s+new\.sender_role := 'admin';/);
+    expect(sql).toMatch(/new\.stored_at\s+:= null;/);
   });
 
   it("opens Soubory from a push about a new file", () => {

@@ -17,7 +17,7 @@ import type { PortalFile } from "./types";
  */
 
 export const FILE_COLUMNS =
-  "id, client_id, project_id, storage_key, name, content_type, size_bytes, sender_role, created_at";
+  "id, client_id, project_id, storage_key, name, content_type, size_bytes, sender_role, created_at, stored_at";
 
 // Last known list per client, so Soubory paints at once on a revisit and after
 // the idle prefetch (/instant-loading).
