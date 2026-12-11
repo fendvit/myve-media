@@ -3,6 +3,7 @@ package media.myve.portal;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import androidx.activity.EdgeToEdge;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -31,6 +32,12 @@ public class MainActivity extends BridgeActivity {
      */
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Edge-to-edge on every Android version, not only 15+ where SDK 35+
+        // forces it. Play Console asks for this (warning on 1.5.1, 11. 12. 2026),
+        // and it means one layout everywhere: the page already pads for the
+        // status bar via env(safe-area-inset-top) (portal.html has
+        // viewport-fit=cover) and the listener below handles the keyboard.
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
 
         View webView = getBridge().getWebView();
