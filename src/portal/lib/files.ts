@@ -17,7 +17,7 @@ import type { PortalFile } from "./types";
  */
 
 export const FILE_COLUMNS =
-  "id, client_id, project_id, storage_key, name, content_type, size_bytes, sender_role, created_at, stored_at";
+  "id, client_id, project_id, storage_key, name, content_type, size_bytes, sender_role, created_at, stored_at, note, download_count, first_downloaded_at, last_downloaded_at";
 
 // Last known list per client, so Soubory paints at once on a revisit and after
 // the idle prefetch (/instant-loading).
@@ -71,7 +71,9 @@ export function rememberList(clientId: string, files: PortalFile[]) {
  */
 export function watchSharedFiles(
   clientId: string,
-  onChange: (change: { type: "insert"; file: PortalFile } | { type: "delete"; id: string }) => void,
+  onChange: (
+    change: { type: "insert"; file: PortalFile } | { type: "update"; file: PortalFile } | { type: "delete"; id: string },
+  ) => void,
 ): () => void {
   const channel = supabase
     .channel(`portal-files-${clientId}`)
@@ -79,6 +81,12 @@ export function watchSharedFiles(
       "postgres_changes",
       { event: "INSERT", schema: "public", table: "portal_files", filter: `client_id=eq.${clientId}` },
       (payload) => onChange({ type: "insert", file: payload.new as PortalFile }),
+    )
+    // A caption written later, or the client's download counted: MYVE sees it live.
+    .on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "portal_files", filter: `client_id=eq.${clientId}` },
+      (payload) => onChange({ type: "update", file: payload.new as PortalFile }),
     )
     .on(
       "postgres_changes",
@@ -173,6 +181,44 @@ export async function downloadSharedFile(file: Pick<PortalFile, "id" | "name">):
   anchor.click();
   anchor.remove();
   return "browser";
+}
+
+/** Replaces one row in a list (an update from realtime or from our own save). */
+export function patchFile(list: PortalFile[], file: Partial<PortalFile> & { id: string }): PortalFile[] {
+  return list.map((entry) => (entry.id === file.id ? { ...entry, ...file } : entry));
+}
+
+export const NOTE_MAX = 4000;
+
+/**
+ * The caption of a file (Vít, 2026-12-11: „nahraju soubor a můžu k němu připsat
+ * text“). MYVE on any file, a client on their own uploads; empty clears it.
+ */
+export async function setFileNote(fileId: string, note: string): Promise<string | null> {
+  const { data, error } = await db.rpc("portal_file_set_note", { p_file: fileId, p_note: note });
+  if (error) throw new Error(error.message);
+  return (data as string | null) ?? null;
+}
+
+/**
+ * Counts one download by the client (MYVE's own taps never count, the database
+ * decides). Called on the tap itself, not on the hover prefetch of the link.
+ * Never throws: a lost count must not stop the download.
+ */
+export async function recordDownload(fileId: string): Promise<number | null> {
+  try {
+    const { data, error } = await db.rpc("portal_file_downloaded", { p_file: fileId });
+    if (error) return null;
+    return typeof data === "number" ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** „Klient si ho zatím nestáhl“ / „Klient stáhl 1×“ … for MYVE's view of a file it sent. */
+export function downloadLabel(count: number | undefined): string {
+  const n = count ?? 0;
+  return n === 0 ? "klient zatím nestáhl" : `klient stáhl ${n}×`;
 }
 
 /** MYVE removes any file, a client its own uploads; the Worker deletes the bytes after the row. */

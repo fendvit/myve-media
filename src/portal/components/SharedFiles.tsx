@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
+  Copy,
   Download,
   File as FileIcon,
   FileSpreadsheet,
@@ -11,6 +12,7 @@ import {
   Image as ImageIcon,
   Loader2,
   Music,
+  Pencil,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -21,9 +23,14 @@ import {
   deleteSharedFile,
   downloadSharedFile,
   loadSharedFiles,
+  NOTE_MAX,
+  downloadLabel,
   mergeFile,
+  patchFile,
   prefetchLink,
+  recordDownload,
   rememberList,
+  setFileNote,
   watchSharedFiles,
 } from "../lib/files";
 import { enqueue, onUploadDone, rejectReason, useUploadQueue } from "../lib/uploadQueue";
@@ -59,6 +66,11 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
   const [refused, setRefused] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, RowState>>({});
   const [confirming, setConfirming] = useState<string | null>(null);
+  // The caption that goes with the next file(s) picked (Vít, 2026-12-11).
+  const [draftNote, setDraftNote] = useState("");
+  // One caption being edited at a time: file id + its text.
+  const [editing, setEditing] = useState<{ id: string; text: string; saving?: boolean; error?: string } | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
   const queue = useUploadQueue().filter((item) => item.dest === "shared" && item.clientId === clientId);
@@ -108,7 +120,11 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
     const stopWatching = watchSharedFiles(clientId, (change) => {
       setFiles((current) => {
         const next =
-          change.type === "insert" ? mergeFile(current, change.file) : current.filter((f) => f.id !== change.id);
+          change.type === "insert"
+            ? mergeFile(current, change.file)
+            : change.type === "update"
+              ? patchFile(current, change.file)
+              : current.filter((f) => f.id !== change.id);
         rememberList(clientId, next);
         return next;
       });
@@ -136,9 +152,46 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
     setRefused(
       picked.filter((file) => rejectReason(file, "shared")).map((file) => `${file.name} (${rejectReason(file, "shared")})`),
     );
-    if (ok.length) enqueue(ok, { clientId, cardId: null, dest: "shared" });
+    if (ok.length) {
+      enqueue(ok, { clientId, cardId: null, dest: "shared", note: draftNote });
+      setDraftNote("");
+    }
     if (input.current) input.current.value = "";
   }
+
+  const applyFile = (file: Partial<PortalFile> & { id: string }) =>
+    setFiles((current) => {
+      const next = patchFile(current, file);
+      rememberList(clientId, next);
+      return next;
+    });
+
+  async function saveNote() {
+    if (!editing) return;
+    setEditing({ ...editing, saving: true, error: undefined });
+    try {
+      const note = await setFileNote(editing.id, editing.text);
+      applyFile({ id: editing.id, note });
+      setEditing(null);
+    } catch {
+      setEditing({ ...editing, saving: false, error: "Popisek se nepodařilo uložit. Zkuste to prosím znovu." });
+    }
+  }
+
+  async function copyNote(file: PortalFile) {
+    if (!file.note) return;
+    try {
+      await navigator.clipboard.writeText(file.note);
+      setCopied(file.id);
+      window.setTimeout(() => setCopied((id) => (id === file.id ? null : id)), 2500);
+    } catch {
+      // Clipboard blocked (old WebView): the text stays selectable on screen.
+    }
+  }
+
+  // The caption is the sender's: each side writes it on the files it shared (the
+  // database also lets MYVE fix any caption, the screen keeps it simple).
+  const canEditNote = (file: PortalFile) => file.sender_role === as;
 
   const setRow = (id: string, state: RowState) => setRows((current) => ({ ...current, [id]: state }));
 
@@ -147,6 +200,9 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
     setRow(file.id, { phase: "preparing" });
     try {
       await downloadSharedFile(file);
+      // The client's tap counts (MYVE sees „klient stáhl 2×“); MYVE's own never do.
+      if (as === "client")
+        void recordDownload(file.id).then((count) => count !== null && applyFile({ id: file.id, download_count: count }));
       setRow(file.id, { phase: "done" });
       window.setTimeout(() => setRow(file.id, { phase: "idle" }), 4000);
     } catch (err) {
@@ -214,6 +270,22 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
         onChange={(event) => pick(event.target.files)}
       />
       <div className="space-y-1.5">
+        <label htmlFor="soubor-popisek" className="block text-sm font-medium">
+          Popisek k souboru <span className="font-normal text-muted-foreground">(nepovinné)</span>
+        </label>
+        <textarea
+          id="soubor-popisek"
+          value={draftNote}
+          maxLength={NOTE_MAX}
+          rows={3}
+          onChange={(event) => setDraftNote(event.target.value)}
+          placeholder={
+            as === "admin"
+              ? "Např. popisek k videu na Instagram, nebo co s tím souborem udělat."
+              : "Co bychom k souboru měli vědět?"
+          }
+          className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-base sm:text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
+        />
         <Button
           type="button"
           onClick={() => input.current?.click()}
@@ -289,8 +361,10 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
               );
             }
 
+            const editingThis = editing?.id === file.id ? editing : null;
             return (
-              <li key={file.id} className="flex items-center">
+              <li key={file.id}>
+                <div className="flex items-center">
                 <button
                   type="button"
                   disabled={archived}
@@ -323,6 +397,8 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                           formatBytes(file.size_bytes),
                           shortDate(file.created_at),
                           ...(archived ? [as === "admin" ? "uloženo v počítači" : "uloženo u MYVE"] : []),
+                          // Only MYVE sees whether the client got the file, and how often.
+                          ...(as === "admin" && file.sender_role === "admin" ? [downloadLabel(file.download_count)] : []),
                         ].map((part, i) => (
                           <span key={i} className="whitespace-nowrap">
                             {i > 0 && <span aria-hidden>· </span>}
@@ -363,6 +439,81 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                   >
                     <Trash2 className="h-[18px] w-[18px]" />
                   </button>
+                )}
+                </div>
+
+                {/* The caption: under the file, copyable in one tap (e.g. a ready Instagram caption). */}
+                {editingThis ? (
+                  <div className="space-y-2 px-3 pb-3 sm:px-4 sm:pl-[68px]">
+                    <label htmlFor={`popisek-${file.id}`} className="sr-only">
+                      Popisek k souboru {file.name}
+                    </label>
+                    <textarea
+                      id={`popisek-${file.id}`}
+                      value={editingThis.text}
+                      maxLength={NOTE_MAX}
+                      rows={4}
+                      autoFocus
+                      onChange={(event) => setEditing({ ...editingThis, text: event.target.value })}
+                      className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-base sm:text-sm leading-relaxed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
+                    />
+                    {editingThis.error && (
+                      <p role="alert" className="text-sm text-destructive">
+                        {editingThis.error}
+                      </p>
+                    )}
+                    <div className="flex gap-2">
+                      <Button type="button" variant="outline" className="h-11 rounded-xl" onClick={() => setEditing(null)}>
+                        Zrušit
+                      </Button>
+                      <Button
+                        type="button"
+                        className="h-11 rounded-xl text-primary-foreground"
+                        style={{ background: "var(--gradient-primary)" }}
+                        disabled={editingThis.saving}
+                        onClick={() => void saveNote()}
+                      >
+                        {editingThis.saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Uložit popisek"}
+                      </Button>
+                    </div>
+                  </div>
+                ) : file.note ? (
+                  <div className="px-3 pb-3 sm:px-4 sm:pl-[68px]">
+                    <p className="whitespace-pre-line break-words rounded-xl bg-secondary/60 px-3 py-2.5 text-sm leading-relaxed select-text">
+                      {file.note}
+                    </p>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      <button
+                        type="button"
+                        onClick={() => void copyNote(file)}
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-foreground hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {copied === file.id ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+                        {copied === file.id ? "Zkopírováno" : "Kopírovat popisek"}
+                      </button>
+                      {canEditNote(file) && (
+                        <button
+                          type="button"
+                          onClick={() => setEditing({ id: file.id, text: file.note ?? "" })}
+                          className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <Pencil className="h-4 w-4" /> Upravit
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  canEditNote(file) && (
+                    <div className="px-3 pb-2 sm:px-4 sm:pl-[68px] -mt-1">
+                      <button
+                        type="button"
+                        onClick={() => setEditing({ id: file.id, text: "" })}
+                        className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <Pencil className="h-4 w-4" /> Přidat popisek
+                      </button>
+                    </div>
+                  )
                 )}
               </li>
             );

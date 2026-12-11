@@ -154,6 +154,12 @@ export type PortalFile = {
   created_at: string;
   /** A client upload our PC pulled, verified and deleted from R2 (no longer downloadable). */
   stored_at: string | null;
+  /** Caption the sender wrote to the file (MYVE on any file, a client on their own). */
+  note?: string | null;
+  /** How many times the CLIENT downloaded it (MYVE's own downloads never count). */
+  download_count?: number;
+  first_downloaded_at?: string | null;
+  last_downloaded_at?: string | null;
 };
 
 /** Where a device is reached: `web` uses Web Push, the rest use FCM. */
@@ -271,6 +277,16 @@ export type PortalDatabase = {
       portal_board_approve: {
         Args: { p_card: string };
         Returns: undefined;
+      };
+      // Soubory: the caption of a file; MYVE any file, a client their own uploads.
+      portal_file_set_note: {
+        Args: { p_file: string; p_note: string };
+        Returns: string | null;
+      };
+      // Soubory: one download by the client (MYVE's own never count); returns the count.
+      portal_file_downloaded: {
+        Args: { p_file: string };
+        Returns: number;
       };
       portal_unread_summary: {
         Args: Record<string, never>;

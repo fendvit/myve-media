@@ -582,6 +582,21 @@ stahování úplně pro všechny klienty“ (upřesnil: hlavně aby klient mohl 
 klidně oboustranně). Záložka **Soubory** u každého klienta (žádný modul) a stejná
 záložka ve správě klienta. Dokumenty, obrázky, videa a ZIP, jeden soubor do 4 GB.
 
+**Popisek a počet stažení (11. 12. 2026, Vít: „nahraju soubor a můžu k němu připsat
+text … indikátor, jestli už si klient stáhnul to video poprvé, nebo podruhé“).**
+Nad tlačítkem nahrávání je pole „Popisek k souboru“; popisek je pod souborem
+s tlačítkem **Kopírovat popisek** (např. hotový popisek na Instagram) a jde
+upravit (MYVE u svých souborů, klient u svých). MYVE u každého poslaného souboru
+vidí „klient zatím nestáhl“ / „klient stáhl 2×“ (živě přes realtime). Počítá se
+jen klepnutí klienta, stažení z MYVE se nepočítá. Migrace
+`20261211163241_portal_files_note_downloads.sql` (sloupce `note`,
+`download_count`, `first_downloaded_at`, `last_downloaded_at`; RPC
+`portal_file_set_note`, `portal_file_downloaded`; tabulka dál bez UPDATE).
+Ověření na živé DB v rollbacku: `supabase/tests/portal_files_note.check.sql`
+(doplnit migraci za `{{MIGRATION}}`, `$$` → `$fn$`). MCP: `finish_file_share`
+bere `note`, nový nástroj `set_file_note`; z PC
+`share_file.py "<klient>" "<soubor>" --note-file popisek.txt`.
+
 | Část | Kde |
 | --- | --- |
 | Tabulka (index + práva) | `portal_files`, migrace `20261211120000_portal_files.sql` |

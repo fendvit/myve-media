@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { isAllowedSharedFile, isAllowedUpload, MAX_FILE_BYTES } from "./uploadRules";
 import { notifyNewFile } from "./push";
+import { setFileNote } from "./files";
 import { UploadError, uploadFile, uploadSharedFile } from "./uploads";
 
 /**
@@ -23,6 +24,8 @@ export type QueueItem = {
   clientId: string;
   cardId: string | null;
   dest: UploadDest;
+  /** Soubory: the caption written next to the upload button, put on the file once it is in. */
+  note?: string;
   sent: number;
   state: "queued" | "uploading" | "done" | "error";
   error?: string;
@@ -92,6 +95,9 @@ async function run(item: QueueItem) {
         onProgress,
         item.controller.signal,
       );
+      // The caption written before the upload goes on before the push, so the
+      // other side opens the file with its text already there.
+      if (row?.id && item.note) await setFileNote(row.id, item.note).catch(() => undefined);
       // The other side hears about it even if this screen is gone by now.
       if (row?.id) void notifyNewFile(row.id);
     }
@@ -135,14 +141,16 @@ export function rejectReason(file: File, dest: UploadDest = "footage"): string |
 
 export function enqueue(
   files: File[],
-  target: { clientId: string; cardId: string | null; dest?: UploadDest },
+  target: { clientId: string; cardId: string | null; dest?: UploadDest; note?: string },
 ) {
+  const note = target.note?.trim() || undefined;
   const added: QueueItem[] = files.map((file) => ({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     file,
     clientId: target.clientId,
     cardId: target.cardId,
     dest: target.dest ?? "footage",
+    note,
     sent: 0,
     state: "queued",
     controller: new AbortController(),
@@ -163,7 +171,7 @@ export function retry(id: string) {
   const item = items.find((entry) => entry.id === id);
   if (!item || item.state !== "error") return;
   items = items.filter((entry) => entry.id !== id);
-  enqueue([item.file], { clientId: item.clientId, cardId: item.cardId, dest: item.dest });
+  enqueue([item.file], { clientId: item.clientId, cardId: item.cardId, dest: item.dest, note: item.note });
 }
 
 export function clearFinished() {

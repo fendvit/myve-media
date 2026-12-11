@@ -98,6 +98,11 @@ vi.mock("@/portal/lib/files", () => ({
   prefetchLink: () => undefined,
   downloadSharedFile: (f: PortalFile) => downloadSharedFile(f),
   deleteSharedFile: (id: string) => deleteSharedFile(id),
+  NOTE_MAX: 4000,
+  downloadLabel: (n?: number) => (n ? `klient stáhl ${n}×` : "klient zatím nestáhl"),
+  patchFile: (list: PortalFile[], f: PortalFile) => list.map((e) => (e.id === f.id ? { ...e, ...f } : e)),
+  recordDownload: async () => null,
+  setFileNote: async (_id: string, note: string) => note,
 }));
 
 // null = the counts have not arrived yet (cold start from a push).

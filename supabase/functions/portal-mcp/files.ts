@@ -12,7 +12,7 @@ export const UPLOAD_URL = Deno.env.get("UPLOAD_URL") ?? "https://myve-upload.myv
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
 export const FILE_COLUMNS =
-  "id, client_id, project_id, storage_key, name, content_type, size_bytes, sender_role, created_at, stored_at";
+  "id, client_id, project_id, storage_key, name, content_type, size_bytes, sender_role, created_at, stored_at, note, download_count, first_downloaded_at, last_downloaded_at";
 
 export class WorkerError extends Error {}
 
@@ -87,8 +87,25 @@ export const FILE_TOOLS = [
           description: "Every uploaded part: { partNumber, etag } as the part PUTs returned them.",
           items: { type: "object" },
         },
+        note: {
+          type: "string",
+          description: "Caption shown under the file in the client's Soubory, with a copy button (e.g. the Instagram caption for a video). Optional, max 4000 characters.",
+        },
       },
       required: ["key", "upload_id", "upload_token", "parts"],
+    },
+  },
+  {
+    name: "set_file_note",
+    description:
+      "Write, change or clear (empty string) the caption of a file in Soubory. The client sees it under the file with a copy button. Each file also reports download_count = how many times the client downloaded it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file: { type: "string", description: "File id." },
+        note: { type: "string", description: "The caption; empty clears it. Max 4000 characters." },
+      },
+      required: ["file", "note"],
     },
   },
   {
