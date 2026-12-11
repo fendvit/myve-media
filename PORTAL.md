@@ -589,7 +589,7 @@ s tlačítkem **Kopírovat popisek** (např. hotový popisek na Instagram) a jde
 upravit (MYVE u svých souborů, klient u svých). MYVE u každého poslaného souboru
 vidí „klient zatím nestáhl“ / „klient stáhl 2×“ (živě přes realtime). Počítá se
 jen klepnutí klienta, stažení z MYVE se nepočítá. Migrace
-`20261211160000_portal_files_note_downloads.sql` (sloupce `note`,
+`20261211163241_portal_files_note_downloads.sql` (sloupce `note`,
 `download_count`, `first_downloaded_at`, `last_downloaded_at`; RPC
 `portal_file_set_note`, `portal_file_downloaded`; tabulka dál bez UPDATE).
 Ověření na živé DB v rollbacku: `supabase/tests/portal_files_note.check.sql`

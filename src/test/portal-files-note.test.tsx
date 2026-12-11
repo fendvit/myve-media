@@ -14,7 +14,7 @@ const root = path.resolve(__dirname, "../..");
 const read = (p: string) => readFileSync(path.join(root, p), "utf-8");
 
 describe("caption + downloads: the migration", () => {
-  const sql = read("supabase/migrations/20261211160000_portal_files_note_downloads.sql");
+  const sql = read("supabase/migrations/20261211163241_portal_files_note_downloads.sql");
 
   it("adds the caption and the counters, still without an UPDATE grant on the table", () => {
     expect(sql).toMatch(/add column note\s+text/);
