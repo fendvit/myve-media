@@ -68,6 +68,82 @@ export function uploadKey(clientId: string, cardId: string | null, name: string,
   return `in/${clientId}/${cardId ?? "obecne"}/${stamp}-${rand}-${safeFileName(name)}`;
 }
 
+// ---------------------------------------------------------------- Soubory
+//
+// Files shared between MYVE and a client, both ways (Vít, 2026-12-11). Same
+// Worker and bucket as the footage above, a different prefix: "files/" stays
+// in R2 for good (our PC never pulls or deletes it), "in/" is only a waiting
+// room. The row in Supabase `portal_files` decides who may see a file.
+
+/** Everything shared under "files/" at once, all clients together. R2 bills past 10 GB. */
+export const MAX_SHARED_TOTAL_BYTES = 20 * 1024 ** 3;
+
+/**
+ * What can be shared: documents, pictures, video and sound a small business
+ * actually sends. An allowlist rather than a blocklist, so nothing that runs
+ * (exe, apk, html, svg, js) can ever be handed to a client as "a file from
+ * MYVE". Downloads are served as attachments with nosniff on top of this.
+ */
+export const SHARED_EXTENSIONS = [
+  // documents
+  "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "txt", "csv",
+  "pages", "numbers", "key",
+  // pictures
+  "jpg", "jpeg", "png", "gif", "webp", "avif", "heic", "heif", "tif", "tiff",
+  // video and sound
+  "mp4", "mov", "m4v", "webm", "avi", "mkv", "mp3", "m4a", "wav", "aac",
+  // design and packages
+  "psd", "ai", "eps", "zip",
+] as const;
+
+/** Allowed for Soubory: decided by the extension, the only thing every picker reports. */
+export function isAllowedSharedFile(name: string): boolean {
+  return (SHARED_EXTENSIONS as readonly string[]).includes(extensionOf(name));
+}
+
+/** For the file input's `accept`. */
+export const SHARED_ACCEPT = SHARED_EXTENSIONS.map((ext) => `.${ext}`).join(",");
+
+/**
+ * "files/<client>/<stamp>-<rand>-<name>". The database checks the same shape
+ * (`portal_files.storage_key`) and that the folder is the row's own client.
+ */
+export function sharedFileKey(clientId: string, name: string, now: Date, rand: string): string {
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "").replace("T", "-");
+  return `files/${clientId}/${stamp}-${rand}-${safeFileName(name)}`;
+}
+
+/** A pending footage key (in/…) or a shared file key (files/…): what the part routes accept. */
+export const PENDING_KEY = /^in\/[0-9a-f-]{36}\/[0-9a-z-]+\/[^/]+$/;
+export const SHARED_KEY = /^files\/[0-9a-f-]{36}\/[^/]{1,200}$/;
+
+/** Which kind of file a name is, for its icon. */
+export function sharedFileKind(name: string): "image" | "video" | "audio" | "sheet" | "doc" | "other" {
+  const ext = extensionOf(name);
+  if (["jpg", "jpeg", "png", "gif", "webp", "avif", "heic", "heif", "tif", "tiff", "psd", "ai", "eps"].includes(ext))
+    return "image";
+  if (["mp4", "mov", "m4v", "webm", "avi", "mkv"].includes(ext)) return "video";
+  if (["mp3", "m4a", "wav", "aac"].includes(ext)) return "audio";
+  if (["xls", "xlsx", "ods", "csv", "numbers"].includes(ext)) return "sheet";
+  if (["pdf", "doc", "docx", "odt", "rtf", "txt", "pages", "ppt", "pptx", "odp", "key"].includes(ext)) return "doc";
+  return "other";
+}
+
+/**
+ * The download's Content-Disposition: an ASCII fallback for old clients plus
+ * the real (Czech) name in RFC 5987 form, so „Smlouva – Tupý.pdf“ saves as
+ * exactly that.
+ */
+export function attachmentDisposition(name: string): string {
+  const ascii = name
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^\x20-\x7e]/g, "_")
+    .replace(/["\\]/g, "_");
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encoded}`;
+}
+
 /** The marker our PC leaves after saving: same path under "done/". */
 export const doneKey = (key: string) => key.replace(/^in\//, "done/");
 

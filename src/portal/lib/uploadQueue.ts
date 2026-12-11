@@ -1,6 +1,15 @@
 import { useSyncExternalStore } from "react";
-import { isAllowedUpload, MAX_FILE_BYTES } from "./uploadRules";
-import { UploadError, uploadFile } from "./uploads";
+import { isAllowedSharedFile, isAllowedUpload, MAX_FILE_BYTES } from "./uploadRules";
+import { notifyNewFile } from "./push";
+import { UploadError, uploadFile, uploadSharedFile } from "./uploads";
+
+/**
+ * Where an upload goes: "footage" = the planner's videos and photos for our PC
+ * (R2 in/…), "shared" = Soubory, a file shared with the client for good
+ * (R2 files/… + a portal_files row). One queue, so a phone's uplink serves one
+ * file at a time whichever screen started it.
+ */
+export type UploadDest = "footage" | "shared";
 
 /**
  * The uploads running in this tab, outside any component: closing the card
@@ -13,6 +22,7 @@ export type QueueItem = {
   file: File;
   clientId: string;
   cardId: string | null;
+  dest: UploadDest;
   sent: number;
   state: "queued" | "uploading" | "done" | "error";
   error?: string;
@@ -74,12 +84,19 @@ if (typeof window !== "undefined") {
 
 async function run(item: QueueItem) {
   try {
-    await uploadFile(
-      item.file,
-      { clientId: item.clientId, cardId: item.cardId },
-      ({ sent }) => patch(item.id, { sent }),
-      item.controller.signal,
-    );
+    const onProgress = ({ sent }: { sent: number }) => patch(item.id, { sent });
+    if (item.dest === "shared") {
+      const row = await uploadSharedFile<{ id: string }>(
+        item.file,
+        { clientId: item.clientId },
+        onProgress,
+        item.controller.signal,
+      );
+      // The other side hears about it even if this screen is gone by now.
+      if (row?.id) void notifyNewFile(row.id);
+    }
+    else
+      await uploadFile(item.file, { clientId: item.clientId, cardId: item.cardId }, onProgress, item.controller.signal);
     patch(item.id, { state: "done", sent: item.file.size });
     for (const listener of doneListeners) listener();
   } catch (err) {
@@ -108,18 +125,24 @@ async function pump() {
 }
 
 /** Why a picked file is refused before it starts (Czech, after the file name), or null. */
-export function rejectReason(file: File): string | null {
-  if (!isAllowedUpload(file.name, file.type)) return "není video ani fotka";
+export function rejectReason(file: File, dest: UploadDest = "footage"): string | null {
+  if (dest === "shared") {
+    if (!isAllowedSharedFile(file.name)) return "tento typ souboru nahrát nejde";
+  } else if (!isAllowedUpload(file.name, file.type)) return "není video ani fotka";
   if (file.size > MAX_FILE_BYTES) return "je větší než 4 GB";
   return null;
 }
 
-export function enqueue(files: File[], target: { clientId: string; cardId: string | null }) {
+export function enqueue(
+  files: File[],
+  target: { clientId: string; cardId: string | null; dest?: UploadDest },
+) {
   const added: QueueItem[] = files.map((file) => ({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     file,
     clientId: target.clientId,
     cardId: target.cardId,
+    dest: target.dest ?? "footage",
     sent: 0,
     state: "queued",
     controller: new AbortController(),
@@ -140,7 +163,7 @@ export function retry(id: string) {
   const item = items.find((entry) => entry.id === id);
   if (!item || item.state !== "error") return;
   items = items.filter((entry) => entry.id !== id);
-  enqueue([item.file], { clientId: item.clientId, cardId: item.cardId });
+  enqueue([item.file], { clientId: item.clientId, cardId: item.cardId, dest: item.dest });
 }
 
 export function clearFinished() {

@@ -117,6 +117,7 @@ export type PortalReadState = {
   client_id: string;
   messages_seen_at: string;
   updates_seen_at: string;
+  files_seen_at: string;
 };
 
 /** Presence of a row means this person closed the welcome notice on that project. */
@@ -131,6 +132,28 @@ export type PortalUnreadRow = {
   client_id: string;
   unread_messages: number;
   unread_updates: number;
+  /** Files the other side shared since you last opened Soubory. */
+  unread_files: number;
+};
+
+/**
+ * A file shared between MYVE and a client (Soubory). The bytes are in R2 under
+ * `storage_key`; download links come from the upload Worker (`/f/link`).
+ * Migration 20261211095128_portal_files.sql.
+ */
+export type PortalFile = {
+  id: string;
+  client_id: string;
+  project_id: string | null;
+  storage_key: string;
+  name: string;
+  content_type: string;
+  size_bytes: number;
+  /** Set by the database from whoever uploaded it. */
+  sender_role: SenderRole;
+  created_at: string;
+  /** A client upload our PC pulled, verified and deleted from R2 (no longer downloadable). */
+  stored_at: string | null;
 };
 
 /** Where a device is reached: `web` uses Web Push, the rest use FCM. */
@@ -206,6 +229,7 @@ export type PortalDatabase = {
           Omit<PortalChangeRequest, "client_id" | "body">
         >
       >;
+      portal_files: Table<PortalFile>;
       portal_board_cards: Table<
         PortalBoardCard,
         { client_id: string; title: string } & Partial<Omit<PortalBoardCard, "client_id" | "title">>

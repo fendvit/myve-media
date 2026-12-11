@@ -28,7 +28,10 @@ export function UploadPanel({
   as: SenderRole;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const queue = useUploadQueue().filter((item) => item.clientId === clientId && item.cardId === cardId);
+  const queue = useUploadQueue().filter(
+    // Soubory uploads have no card either; they belong on their own screen.
+    (item) => item.dest === "footage" && item.clientId === clientId && item.cardId === cardId,
+  );
   const mine = files.filter((file) => file.cardId === cardId);
   const [refused, setRefused] = useState<string[]>([]);
 
@@ -111,7 +114,7 @@ export function UploadPanel({
   );
 }
 
-function QueueRow({ item }: { item: QueueItem }) {
+export function QueueRow({ item }: { item: QueueItem }) {
   const pct = percent(item);
   return (
     <li className="rounded-xl border border-border px-3 py-2.5 space-y-1.5">
@@ -126,7 +129,7 @@ function QueueRow({ item }: { item: QueueItem }) {
           <button
             type="button"
             onClick={() => retry(item.id)}
-            className="shrink-0 h-8 px-2 rounded-lg inline-flex items-center gap-1 text-xs hover:bg-secondary"
+            className="shrink-0 h-11 px-2 rounded-lg inline-flex items-center gap-1 text-xs hover:bg-secondary"
           >
             <RotateCcw className="h-3.5 w-3.5" /> Zkusit znovu
           </button>
@@ -135,7 +138,8 @@ function QueueRow({ item }: { item: QueueItem }) {
           <button
             type="button"
             onClick={() => cancel(item.id)}
-            className="shrink-0 h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary"
+            // 44 px: the sweep of 2026-12-11 measured 32 px, too small for a thumb.
+            className="shrink-0 h-11 w-11 -my-2 -mr-2 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary"
             aria-label={`Zrušit ${item.file.name}`}
           >
             <X className="h-4 w-4" />

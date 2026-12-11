@@ -9,9 +9,10 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { Capacitor } from "@capacitor/core";
-import { Home, KanbanSquare, ListChecks, Loader2, MessageCircle, Phone, Sparkles, Users } from "lucide-react";
+import { FolderOpen, Home, KanbanSquare, ListChecks, Loader2, MessageCircle, Phone, Sparkles, Users } from "lucide-react";
 import CodeGate from "./components/CodeGate";
 import Chat from "./components/Chat";
+import SharedFiles from "./components/SharedFiles";
 import PortalShell, { type NavItem } from "./components/PortalShell";
 import AdminClient from "./pages/AdminClient";
 import AdminHome from "./pages/AdminHome";
@@ -22,6 +23,7 @@ import ClientHome from "./pages/ClientHome";
 import ClientPlanner from "./pages/ClientPlanner";
 import { PLANNER_MODULE, hostSubdomain } from "./lib/board";
 import { db } from "./lib/db";
+import { prefetchSharedFiles } from "./lib/files";
 import { PortalSessionProvider, usePortalSession } from "./lib/session";
 import { PortalThemeProvider } from "./lib/theme";
 import { PortalUnreadProvider, usePortalUnread } from "./lib/unread";
@@ -31,6 +33,8 @@ import type { PortalClient } from "./lib/types";
 const CLIENT_NAV: Omit<NavItem, "badge">[] = [
   { to: "/", label: "Projekt", icon: Home, end: true },
   { to: "/chat", label: "Chat", icon: MessageCircle },
+  // Every client, no module needed (Vít, 2026-12-11).
+  { to: "/soubory", label: "Soubory", icon: FolderOpen },
   { to: "/zmeny", label: "Změny", icon: ListChecks },
   { to: "/kontakt", label: "Kontakt", icon: Phone },
 ];
@@ -79,10 +83,20 @@ function ClientLayout({
     badge:
       item.to === "/chat"
         ? unread?.unread_messages ?? 0
-        : item.to === projectPath
+        : item.to === "/soubory"
+          ? unread?.unread_files ?? 0
+          : item.to === projectPath
           ? unread?.unread_updates ?? 0
           : 0,
   }));
+
+  // Soubory paints at once when tapped: its list is fetched while the phone idles.
+  useEffect(() => {
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+    const run = () => prefetchSharedFiles(clientId);
+    if (idle) idle(run);
+    else window.setTimeout(run, 1500);
+  }, [clientId]);
 
   return (
     <PortalShell
@@ -201,6 +215,7 @@ function ClientRoutes({ clientId }: { clientId: string }) {
         <Route path="projekt" element={<ClientHome />} />
         <Route path="plan" element={planner} />
         <Route path="chat" element={<ClientChatRoute clientId={clientId} />} />
+        <Route path="soubory" element={<SharedFiles clientId={clientId} as="client" />} />
         <Route path="zmeny" element={<ClientChanges />} />
         <Route path="kontakt" element={<ClientContact />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -17,11 +17,13 @@ import { Switch } from "@/components/ui/switch";
 import AdminChanges from "../components/AdminChanges";
 import Board from "../components/Board";
 import Chat from "../components/Chat";
+import SharedFiles from "../components/SharedFiles";
 import { PLANNER_MODULE } from "../lib/board";
 import UnreadBadge from "../components/UnreadBadge";
 import UpdateBody from "../components/UpdateBody";
 import UpdateComposer from "../components/UpdateComposer";
 import { db, deleteClient, uploadClientLogo } from "../lib/db";
+import { prefetchSharedFiles } from "../lib/files";
 import { relativeFromNow } from "../lib/format";
 import { notifyProjectProgress, notifyProjectUpdate } from "../lib/push";
 import { STATUS_PRESETS, statusTone } from "../lib/status";
@@ -489,12 +491,13 @@ export default function AdminClient() {
   const [loading, setLoading] = useState(true);
   const { byClient } = usePortalUnread();
   const unreadMessages = clientId ? byClient.get(clientId)?.unread_messages ?? 0 : 0;
+  const unreadFiles = clientId ? byClient.get(clientId)?.unread_files ?? 0 : 0;
 
   // A client with messages waiting opens on the chat — that is why you tapped
   // them (or their notification). The counts can land a moment after this
   // screen does on a cold start, so the switch also happens late, but only
   // until you pick a tab yourself: after that nothing moves under your hand.
-  const [tab, setTab] = useState<"projects" | "chat" | "changes" | "plan">(() =>
+  const [tab, setTab] = useState<"projects" | "chat" | "files" | "changes" | "plan">(() =>
     unreadMessages > 0 ? "chat" : "projects",
   );
   const pickedTab = useRef(false);
@@ -524,6 +527,7 @@ export default function AdminClient() {
 
   useEffect(() => {
     void load();
+    if (clientId) prefetchSharedFiles(clientId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId]);
 
@@ -599,11 +603,12 @@ export default function AdminClient() {
           </div>
         </div>
 
-        <div className="flex gap-1 bg-secondary rounded-xl p-1 my-4 lg:max-w-md">
+        <div className="flex gap-1 bg-secondary rounded-xl p-1 my-4 lg:max-w-xl">
           {(
             [
               ["projects", "Projekty"],
               ["chat", "Chat"],
+              ["files", "Soubory"],
               ["changes", "Změny"],
               ...((client.modules ?? []).includes(PLANNER_MODULE) ? ([["plan", "Plánovač"]] as const) : []),
             ] as const
@@ -616,7 +621,7 @@ export default function AdminClient() {
                 setTab(key);
               }}
               className={[
-                "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-colors",
+                "flex-1 min-w-0 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[13px] sm:text-sm font-medium transition-colors",
                 tab === key
                   ? "bg-card text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
@@ -627,6 +632,7 @@ export default function AdminClient() {
               {key === "chat" && tab !== "chat" && (
                 <UnreadBadge count={unreadMessages} variant="inline" />
               )}
+              {key === "files" && tab !== "files" && <UnreadBadge count={unreadFiles} variant="inline" />}
             </button>
           ))}
         </div>
@@ -677,6 +683,13 @@ export default function AdminClient() {
           {/* Wider than the other tabs: six columns want the whole monitor. */}
           <div className="w-full px-4 pb-6 lg:px-10 lg:pb-10">
             <Board key={clientId} clientId={clientId} as="admin" />
+          </div>
+        </div>
+      ) : tab === "files" ? (
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="mx-auto w-full max-w-3xl lg:max-w-5xl px-4 pb-6 lg:px-10 lg:pb-10">
+            {/* Keyed: one client's files never flash in another's folder. */}
+            <SharedFiles key={clientId} clientId={clientId} as="admin" />
           </div>
         </div>
       ) : tab === "changes" ? (

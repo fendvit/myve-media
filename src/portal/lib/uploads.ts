@@ -30,6 +30,13 @@ const MESSAGES: Record<string, string> = {
   not_your_client: "K tomuto nahrávání nemáte přístup.",
   not_your_card: "Tato kartička už neexistuje.",
   upload_expired: "Nahrávání trvalo příliš dlouho. Zkuste soubor nahrát znovu.",
+  file_type_not_allowed: "Tento typ souboru nahrát nejde. Pošlete prosím dokument, obrázek, video nebo ZIP.",
+  not_your_project: "K tomuto projektu nemáte přístup.",
+  not_saved: "Soubor se nepodařilo uložit. Zkuste to prosím znovu.",
+  file_gone: "Tento soubor už v portálu není.",
+  cannot_delete: "Tento soubor smazat nemůžete.",
+  link_expired: "Odkaz vypršel. Zkuste soubor stáhnout znovu.",
+  saved_by_myve: "Tento soubor jsme si už uložili k sobě, v portálu se proto nestahuje.",
 };
 
 export class UploadError extends Error {
@@ -41,14 +48,14 @@ export class UploadError extends Error {
   }
 }
 
-async function bearer(): Promise<string> {
+export async function bearer(): Promise<string> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new UploadError("no_session", false);
   return token;
 }
 
-async function call<T>(path: string, init: RequestInit): Promise<T> {
+export async function call<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${UPLOAD_BASE}${path}`, init);
@@ -153,12 +160,51 @@ export async function uploadFile(
   onProgress: (p: Progress) => void,
   signal?: AbortSignal,
 ): Promise<UploadedFile> {
-  const start = await call<{ key: string; uploadId: string; partSize: number; token: string }>("/u/start", {
+  return uploadInParts<UploadedFile>(
+    file,
+    "/u/start",
+    { clientId: target.clientId, cardId: target.cardId },
+    false,
+    onProgress,
+    signal,
+  );
+}
+
+/**
+ * The same engine for a Soubory file (`files/<client>/…`, kept for good and
+ * listed in `portal_files`). The Worker writes the row with this session's
+ * token when the last part lands, so completion needs the session as well.
+ */
+export async function uploadSharedFile<T>(
+  file: File,
+  target: { clientId: string; projectId?: string | null },
+  onProgress: (p: Progress) => void,
+  signal?: AbortSignal,
+): Promise<T> {
+  const done = await uploadInParts<{ file: T }>(
+    file,
+    "/f/start",
+    { clientId: target.clientId, projectId: target.projectId ?? null },
+    true,
+    onProgress,
+    signal,
+  );
+  return done.file;
+}
+
+async function uploadInParts<T>(
+  file: File,
+  startPath: "/u/start" | "/f/start",
+  target: Record<string, unknown>,
+  completeWithSession: boolean,
+  onProgress: (p: Progress) => void,
+  signal?: AbortSignal,
+): Promise<T> {
+  const start = await call<{ key: string; uploadId: string; partSize: number; token: string }>(startPath, {
     method: "POST",
     headers: { Authorization: `Bearer ${await bearer()}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      clientId: target.clientId,
-      cardId: target.cardId,
+      ...target,
       name: file.name,
       size: file.size,
       type: file.type,
@@ -213,9 +259,11 @@ export async function uploadFile(
   try {
     report();
     await Promise.all(Array.from({ length: Math.min(PARALLEL_PARTS, count) }, lane));
-    return await call<UploadedFile>("/u/complete", {
+    // A long upload can outlive the access token it started with; ask again.
+    const session: Record<string, string> = completeWithSession ? { Authorization: `Bearer ${await bearer()}` } : {};
+    return await call<T>("/u/complete", {
       method: "POST",
-      headers: { "X-Upload-Token": token, "Content-Type": "application/json" },
+      headers: { "X-Upload-Token": token, "Content-Type": "application/json", ...session },
       body: JSON.stringify({ key, uploadId, parts }),
       signal,
     });
