@@ -2,14 +2,14 @@
 // client's files, let our PC mark a client upload as saved, delete a file.
 //
 // The bytes live in R2 behind the upload Worker (workers/upload). This server
-// talks to the Worker's /admin/* routes with UPLOAD_ADMIN_TOKEN (the same
-// token our PC holds in %USERPROFILE%\.aios-client-footage\r2.json) and writes
-// portal_files with the service role. A local file goes up with
+// talks to the Worker's Soubory admin routes with its own built-in
+// SUPABASE_SERVICE_ROLE_KEY, which the Worker checks against Supabase (no
+// extra secret to set or rotate), and writes portal_files with the service role. A local file goes up with
 // C:\AI-OS\systems\client-footage\share_file.py, which calls share_file →
 // uploads the parts → finish_file_share.
 
 export const UPLOAD_URL = Deno.env.get("UPLOAD_URL") ?? "https://myve-upload.myve.workers.dev";
-const UPLOAD_ADMIN_TOKEN = Deno.env.get("UPLOAD_ADMIN_TOKEN") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
 export const FILE_COLUMNS =
   "id, client_id, project_id, storage_key, name, content_type, size_bytes, sender_role, created_at, stored_at";
@@ -18,11 +18,11 @@ export class WorkerError extends Error {}
 
 /** One call to the upload Worker's admin side. Throws WorkerError with its code. */
 export async function worker<T>(path: string, body: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
-  if (!UPLOAD_ADMIN_TOKEN) throw new WorkerError("UPLOAD_ADMIN_TOKEN is not set on the portal-mcp function.");
+  if (!SERVICE_KEY) throw new WorkerError("SUPABASE_SERVICE_ROLE_KEY is missing in the function's environment.");
   const response = await fetch(`${UPLOAD_URL}${path}`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${UPLOAD_ADMIN_TOKEN}`,
+      Authorization: `Bearer ${SERVICE_KEY}`,
       "Content-Type": "application/json",
       ...extraHeaders,
     },

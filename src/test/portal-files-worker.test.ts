@@ -313,6 +313,25 @@ describe("Soubory from MYVE's side (portal MCP + our PC, admin token)", () => {
     expect(db.inserted).toHaveLength(0);
   });
 
+  it("accepts the portal MCP's service role (Supabase confirms it), refuses a key Supabase rejects", async () => {
+    const service = "s".repeat(60);
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      if (String(input).includes("/auth/v1/admin/users")) {
+        const ok = new Headers(init?.headers).get("Authorization") === `Bearer ${service}`;
+        return new Response("{}", { status: ok ? 200 : 401 });
+      }
+      return supabaseFetch(input as RequestInfo, init);
+    });
+    const body = JSON.stringify({ clientId: CLIENT, name: "a.pdf", size: 1 });
+    const ok = await call("/admin/f/start", { method: "POST", headers: { Authorization: `Bearer ${service}` }, body });
+    expect(ok.status).toBe(200);
+    const bad = await call("/admin/f/start", { method: "POST", headers: { Authorization: `Bearer ${"x".repeat(60)}` }, body });
+    expect(bad.status).toBe(401);
+    // The PC's own routes stay on the PC's token only.
+    const pending = await call("/admin/pending", { headers: { Authorization: `Bearer ${service}` } });
+    expect(pending.status).toBe(401);
+  });
+
   it("refuses the MYVE start without the admin token", async () => {
     const res = await call("/admin/f/start", {
       method: "POST",

@@ -56,7 +56,7 @@ describe("Soubory rules (shared by the portal and the Worker)", () => {
 });
 
 describe("Soubory migration", () => {
-  const sql = read("supabase/migrations/20261211120000_portal_files.sql");
+  const sql = read("supabase/migrations/20261211095128_portal_files.sql");
 
   it("locks the table: RLS on, anon out, no UPDATE for anyone signed in", () => {
     expect(sql).toMatch(/alter table public\.portal_files enable row level security/);
@@ -248,7 +248,7 @@ describe("Soubory for every client", () => {
   });
 
   it("the trigger lets only the service role share as MYVE, and clears stored_at on insert", () => {
-    const sql = read("supabase/migrations/20261211120000_portal_files.sql");
+    const sql = read("supabase/migrations/20261211095128_portal_files.sql");
     expect(sql).toMatch(/if coalesce\(auth\.role\(\), ''\) = 'service_role' then\s+new\.sender_role := 'admin';/);
     expect(sql).toMatch(/new\.stored_at\s+:= null;/);
   });

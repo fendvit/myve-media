@@ -139,7 +139,7 @@ export type PortalUnreadRow = {
 /**
  * A file shared between MYVE and a client (Soubory). The bytes are in R2 under
  * `storage_key`; download links come from the upload Worker (`/f/link`).
- * Migration 20261211120000_portal_files.sql.
+ * Migration 20261211095128_portal_files.sql.
  */
 export type PortalFile = {
   id: string;

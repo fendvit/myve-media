@@ -173,10 +173,40 @@ async function checkUploadToken(env: Env, token: string | null, key: string, upl
   if (!sameString(sig, expected)) throw new HttpError(401, "bad_upload_token");
 }
 
-/** True when the request carries our PC's / the portal MCP's admin token. */
-function isAdmin(request: Request, env: Env): boolean {
-  const token = /^Bearer (.+)$/.exec(request.headers.get("Authorization") ?? "")?.[1] ?? "";
-  return Boolean(env.ADMIN_TOKEN) && sameString(token, env.ADMIN_TOKEN);
+const bearerOf = (request: Request) => /^Bearer (.+)$/.exec(request.headers.get("Authorization") ?? "")?.[1] ?? "";
+
+// Service-role keys this isolate has already seen Supabase accept (by SHA-256), so a
+// share of 40 parts does not ask Supabase 40 times.
+const serviceSeen = new Map<string, number>();
+
+/**
+ * The portal MCP edge function proves it is MYVE with its own built-in
+ * SUPABASE_SERVICE_ROLE_KEY: only that key may list auth users, so one call to
+ * Supabase answers „is this the service role?“ without this Worker holding any
+ * Supabase secret, and without a second admin token to keep in step.
+ */
+async function isServiceRole(request: Request, env: Env): Promise<boolean> {
+  const token = bearerOf(request);
+  if (token.length < 40) return false;
+  const digest = b64url(await crypto.subtle.digest("SHA-256", enc.encode(token)));
+  if ((serviceSeen.get(digest) ?? 0) > Date.now()) return true;
+  const res = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users?per_page=1`, {
+    headers: { Authorization: `Bearer ${token}`, apikey: token },
+  });
+  if (!res.ok) return false;
+  serviceSeen.set(digest, Date.now() + 10 * 60_000);
+  return true;
+}
+
+/** MYVE's side of Soubory: our PC's admin token or the portal MCP's service role. */
+async function isMyve(request: Request, env: Env): Promise<boolean> {
+  const token = bearerOf(request);
+  if (env.ADMIN_TOKEN && sameString(token, env.ADMIN_TOKEN)) return true;
+  return isServiceRole(request, env);
+}
+
+async function checkMyve(request: Request, env: Env) {
+  if (!(await isMyve(request, env))) throw new HttpError(401, "admin_only");
 }
 
 function checkAdmin(request: Request, env: Env) {
@@ -327,7 +357,7 @@ async function route(request: Request, env: Env): Promise<Response> {
     // A shared file becomes a portal_files row. From the portal it is written
     // with the uploader's own token, so ask for the session before R2 assembles
     // anything; the portal MCP (admin token) writes the row itself afterwards.
-    const asAdmin = shared && isAdmin(request, env);
+    const asAdmin = shared && (await isMyve(request, env));
     const who = shared && !asAdmin ? await caller(request, env) : null;
     const parts = (body.parts ?? [])
       .filter((p) => Number.isInteger(p?.partNumber) && typeof p?.etag === "string")
@@ -512,7 +542,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   // MYVE shares a file with a client (portal MCP share_file).
   if (path === "/admin/f/start" && request.method === "POST") {
-    checkAdmin(request, env);
+    await checkMyve(request, env);
     const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
     const name = String(body.name ?? "").trim().slice(0, 300);
     const size = Number(body.size);
@@ -542,7 +572,7 @@ async function route(request: Request, env: Env): Promise<Response> {
 
   // The bytes of a shared file go: our PC saved a client upload, or the file was deleted.
   if (path === "/admin/shared-delete" && request.method === "POST") {
-    checkAdmin(request, env);
+    await checkMyve(request, env);
     const body = (await request.json().catch(() => ({}))) as { key?: unknown; size?: unknown };
     const key = String(body.key ?? "");
     if (!SHARED_KEY.test(key)) throw new HttpError(400, "bad_key");
