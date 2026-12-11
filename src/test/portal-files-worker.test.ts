@@ -53,7 +53,10 @@ function fakeBucket() {
           }
           const stored = { body, customMetadata: up!.meta, contentType: up!.type };
           objects.set(key, stored);
-          return describe(key, stored);
+          // Like real R2 (seen live 2026-12-11): the object complete() hands back
+          // carries no custom or HTTP metadata; only head()/get()/list() do.
+          const { customMetadata: _c, httpMetadata: _h, ...bare } = describe(key, stored);
+          return bare;
         },
         async abort() {
           uploads.delete(uploadId);

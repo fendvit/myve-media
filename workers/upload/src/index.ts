@@ -363,7 +363,11 @@ async function route(request: Request, env: Env): Promise<Response> {
       .filter((p) => Number.isInteger(p?.partNumber) && typeof p?.etag === "string")
       .sort((a, b) => a.partNumber - b.partNumber);
     if (!parts.length) throw new HttpError(400, "no_parts");
-    const obj = await env.BUCKET.resumeMultipartUpload(key, uploadId).complete(parts);
+    const completed = await env.BUCKET.resumeMultipartUpload(key, uploadId).complete(parts);
+    // R2 hands back the completed object WITHOUT its custom / HTTP metadata
+    // (seen live 2026-12-11: every shared file failed with client_id = null).
+    // head() returns the stored object with everything set at createMultipartUpload.
+    const obj = (await env.BUCKET.head(key)) ?? completed;
     const declared = Number(obj.customMetadata?.size);
     if (Number.isFinite(declared) && declared !== obj.size) {
       await env.BUCKET.delete(key);
