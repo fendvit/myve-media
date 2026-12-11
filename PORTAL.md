@@ -584,7 +584,7 @@ záložka ve správě klienta. Dokumenty, obrázky, videa a ZIP, jeden soubor do
 
 | Část | Kde |
 | --- | --- |
-| Tabulka (index + práva) | `portal_files`, migrace `20261211120000_portal_files.sql` |
+| Tabulka (index + práva) | `portal_files`, migrace `20261211095128_portal_files.sql` |
 | Bajty | R2 `myve-client-uploads`, složka `files/<klient>/…` — **trvale** (na rozdíl od `in/`, které si stahuje a maže PC) |
 | Worker | `workers/upload`: `/f/start`, společné `/u/part` + `/u/complete` + `/u/abort`, `/f/link`, `/f/get`, `/f/delete` |
 | Pravidla (sdílí portál i Worker) | `src/portal/lib/uploadRules.ts` → `SHARED_EXTENSIONS` (allowlist), `sharedFileKey`, `attachmentDisposition`, `MAX_SHARED_TOTAL_BYTES` (20 GB všech klientů) |
@@ -611,13 +611,33 @@ S pluginy (`npx cap sync` + nové vydání) se soubor uloží rovnou do
 připravený (`registerPlugin`, `isPluginAvailable`). Android 10 by navíc chtěl
 `requestLegacyExternalStorage` v manifestu.
 
-**Pořadí nasazení (rozbije se, když se otočí):**
-1. migrace (`supabase db push` nebo MCP `apply_migration`) — jinak nový portál
-   volá neexistující tabulku a sloupec `files_seen_at`;
-2. `cd workers/upload && wrangler deploy` — nové trasy, staré beze změny
-   (PC routes dál berou jen `in/` klíče);
-3. `supabase functions deploy send-push --project-ref nkfefurnjhupzealopym`;
-4. merge PR (Vercel nasadí web); appky až dalším `/app-release`.
+**Soubory od klienta si PC stáhne samo a z R2 je smaže** (Vít, 11. 12.: „once
+client upload file, the pc download it automatically and we can delete it from
+the r2 so we can stay free“). Úloha „AIOS Client Footage“ (každých 5 min,
+`C:\AI-OS\systems\client-footage\footage_sync.py` → `pull_shared`) si přes MCP
+`list_files waiting_for_pc` vezme každý klientův soubor bez `stored_at`, stáhne
+ho z Workeru (`/admin/object`), ověří velikost + SHA-256 a zavolá
+`mark_file_stored`: ten nejdřív smaže R2 kopii (`/admin/shared-delete`, kontrola
+velikosti) a pak nastaví `stored_at`. V portálu je pak soubor „uloženo u MYVE“
+(admin: „uloženo v počítači“) a už se nestahuje (`/f/link` → 410). **Soubory od
+MYVE zůstávají v R2**, ty si klient stahuje.
+
+**MCP nástroje** (`portal-mcp/files.ts`): `list_files`, `share_file` +
+`finish_file_share` (MYVE pošle klientovi soubor, klientovi přijde push),
+`mark_file_stored` (jen pro PC), `delete_file`. Soubor z disku:
+`python C:\AI-OS\systems\client-footage\share_file.py "<klient>" "<cesta>"`.
+Edge funkce se k Workeru hlásí svým vestavěným `SUPABASE_SERVICE_ROLE_KEY`;
+Worker ho ověří jedním dotazem na `/auth/v1/admin/users` (cache 10 min), takže
+není žádný další secret. PC trasy (`/admin/pending`, `/admin/stored`) dál berou
+jen `ADMIN_TOKEN` z PC. `send-push` přijme service role jen pro kind `file`.
+
+**Nasazeno 11. 12. 2026:** migrace `20261211095128_portal_files` (MCP
+`apply_migration`), Worker (`cd workers/upload && wrangler deploy`), merge #27.
+Edge funkce `portal-mcp` + `send-push` nasazuje Vít (Claude nesmí sáhnout na
+jeho Supabase token):
+`npx supabase functions deploy portal-mcp send-push --project-ref nkfefurnjhupzealopym --use-api`.
+Pořadí pro příště: migrace → Worker → funkce → merge (obráceně nový portál volá
+neexistující tabulku).
 
 Smazání klienta (`delete-client`) maže řádky kaskádou, ale **R2 objekty v
 `files/<klient>/` zůstanou** — zatím ručně, viz PR.
