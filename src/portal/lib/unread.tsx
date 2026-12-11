@@ -18,9 +18,11 @@ interface UnreadValue {
   /** Totals across every client the viewer can see. */
   totalMessages: number;
   totalUpdates: number;
+  totalFiles: number;
   /** Moves the watermark to now and clears the badge optimistically. */
   markMessagesSeen: (clientId: string) => Promise<void>;
   markUpdatesSeen: (clientId: string) => Promise<void>;
+  markFilesSeen: (clientId: string) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -82,6 +84,11 @@ export function PortalUnreadProvider({ children }: { children: ReactNode }) {
         { event: "INSERT", schema: "public", table: "portal_updates" },
         () => void refreshRef.current(),
       )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "portal_files" },
+        () => void refreshRef.current(),
+      )
       .subscribe();
 
     // Inserts made while the app sat in the background never reach the
@@ -98,7 +105,7 @@ export function PortalUnreadProvider({ children }: { children: ReactNode }) {
   }, [userId, refresh]);
 
   const markSeen = useCallback(
-    async (clientId: string, column: "messages_seen_at" | "updates_seen_at") => {
+    async (clientId: string, column: "messages_seen_at" | "updates_seen_at" | "files_seen_at") => {
       if (!userId) return;
 
       // Clear locally first: the row is on screen and the user just looked at
@@ -106,7 +113,13 @@ export function PortalUnreadProvider({ children }: { children: ReactNode }) {
       setByClient((current) => {
         const row = current.get(clientId);
         if (!row) return current;
-        const field = column === "messages_seen_at" ? "unread_messages" : "unread_updates";
+        const field = (
+          {
+            messages_seen_at: "unread_messages",
+            updates_seen_at: "unread_updates",
+            files_seen_at: "unread_files",
+          } as const
+        )[column];
         if (row[field] === 0) return current;
 
         const next = new Map(current);
@@ -142,24 +155,33 @@ export function PortalUnreadProvider({ children }: { children: ReactNode }) {
     (clientId: string) => markSeen(clientId, "updates_seen_at"),
     [markSeen],
   );
+  const markFilesSeen = useCallback(
+    (clientId: string) => markSeen(clientId, "files_seen_at"),
+    [markSeen],
+  );
 
   const value = useMemo<UnreadValue>(() => {
     let totalMessages = 0;
     let totalUpdates = 0;
+    let totalFiles = 0;
     for (const row of byClient.values()) {
       totalMessages += row.unread_messages;
       totalUpdates += row.unread_updates;
+      // Older database (before the Soubory migration) has no such column.
+      totalFiles += row.unread_files ?? 0;
     }
 
     return {
       byClient,
       totalMessages,
       totalUpdates,
+      totalFiles,
       markMessagesSeen,
       markUpdatesSeen,
+      markFilesSeen,
       refresh,
     };
-  }, [byClient, markMessagesSeen, markUpdatesSeen, refresh]);
+  }, [byClient, markMessagesSeen, markUpdatesSeen, markFilesSeen, refresh]);
 
   return <UnreadContext.Provider value={value}>{children}</UnreadContext.Provider>;
 }

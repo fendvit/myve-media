@@ -28,7 +28,10 @@ export function UploadPanel({
   as: SenderRole;
 }) {
   const input = useRef<HTMLInputElement>(null);
-  const queue = useUploadQueue().filter((item) => item.clientId === clientId && item.cardId === cardId);
+  const queue = useUploadQueue().filter(
+    // Soubory uploads have no card either; they belong on their own screen.
+    (item) => item.dest === "footage" && item.clientId === clientId && item.cardId === cardId,
+  );
   const mine = files.filter((file) => file.cardId === cardId);
   const [refused, setRefused] = useState<string[]>([]);
 
@@ -111,7 +114,7 @@ export function UploadPanel({
   );
 }
 
-function QueueRow({ item }: { item: QueueItem }) {
+export function QueueRow({ item }: { item: QueueItem }) {
   const pct = percent(item);
   return (
     <li className="rounded-xl border border-border px-3 py-2.5 space-y-1.5">

@@ -191,3 +191,8 @@ export async function notifyChangeRequest(requestId: string): Promise<void> {
 export async function notifyProjectProgress(projectId: string): Promise<void> {
   await requestPush({ kind: "progress", project_id: projectId });
 }
+
+/** A file was shared in Soubory: tells the other side (MYVE → client, client → admins). */
+export async function notifyNewFile(fileId: string): Promise<void> {
+  await requestPush({ kind: "file", file_id: fileId });
+}

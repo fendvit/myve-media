@@ -1,8 +1,9 @@
 // Notifies the client (or, for chat, whichever side didn't just write) about
 // something that happened in their portal.
 //
-// Three kinds of event, one delivery path: a new chat message, a new log entry
-// under a project, or a progress change. Two transports, chosen per
+// Several kinds of event, one delivery path: a new chat message, a new log
+// entry under a project, a progress change, a change request, or a file shared
+// in Soubory (kind "file", 2026-12-11). Two transports, chosen per
 // subscription row: Web Push for browsers, FCM for the Capacitor app (see
 // fcm.ts). Web Push doesn't work inside a WebView, and FCM can't reach a
 // desktop browser, so both have to exist.
@@ -228,6 +229,40 @@ Deno.serve(async (req) => {
       }
       text = truncate(change.body);
       tag = `portal-change-${change.id}`;
+    } else if (kind === "file") {
+      // Soubory: a file was shared. Same direction rules as a chat message.
+      const fileId = body.file_id;
+      if (typeof fileId !== "string") return json({ error: "file_id required" }, 400);
+
+      const { data: file } = await admin
+        .from("portal_files")
+        .select("id, client_id, sender_role, name")
+        .eq("id", fileId)
+        .maybeSingle();
+      if (!file) return json({ error: "File not found" }, 404);
+
+      const ownsFolder = callerProfile.client_id === file.client_id;
+      if (!isAdmin && !ownsFolder) return json({ error: "Forbidden" }, 403);
+      if (file.sender_role !== callerProfile.role) return json({ error: "Forbidden" }, 403);
+
+      const { data: client } = await admin
+        .from("portal_clients")
+        .select("id, name, auth_user_id")
+        .eq("id", file.client_id)
+        .maybeSingle();
+
+      if (file.sender_role === "client") {
+        const { data: admins } = await admin.from("portal_profiles").select("user_id").eq("role", "admin");
+        recipientIds = (admins ?? []).map((row: { user_id: string }) => row.user_id);
+        title = client?.name ? `Nový soubor — ${client.name}` : "Nový soubor";
+        url = `${PORTAL_ORIGIN}/admin/${file.client_id}`;
+      } else {
+        recipientIds = client?.auth_user_id ? [client.auth_user_id] : [];
+        title = "Máte nový soubor";
+        url = `${PORTAL_ORIGIN}/soubory`;
+      }
+      text = truncate(file.name);
+      tag = `portal-file-${file.id}`;
     } else {
       return json({ error: "Unknown kind" }, 400);
     }
