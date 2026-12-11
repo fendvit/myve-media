@@ -603,7 +603,7 @@ export default function AdminClient() {
           </div>
         </div>
 
-        <div className="flex gap-1 bg-secondary rounded-xl p-1 my-4 lg:max-w-md">
+        <div className="flex gap-1 bg-secondary rounded-xl p-1 my-4 lg:max-w-xl">
           {(
             [
               ["projects", "Projekty"],
@@ -621,7 +621,7 @@ export default function AdminClient() {
                 setTab(key);
               }}
               className={[
-                "flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-colors",
+                "flex-1 min-w-0 flex items-center justify-center gap-1.5 py-2 rounded-lg text-[13px] sm:text-sm font-medium transition-colors",
                 tab === key
                   ? "bg-card text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",

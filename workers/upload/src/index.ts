@@ -31,6 +31,8 @@ import {
   sharedFileKey,
   uploadKey,
 } from "../../../src/portal/lib/uploadRules";
+// R2 types for tsc only (no @cloudflare/workers-types in this repo); erased by the bundler.
+import type {} from "./r2-types";
 
 /*
  * Soubory (Vít, 2026-12-11: „nahrávání souborů a automatické stahování úplně

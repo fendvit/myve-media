@@ -84,8 +84,8 @@ describe("Soubory migration", () => {
 // ---------------------------------------------------------------- the screen
 
 const files: PortalFile[] = [];
-const downloadSharedFile = vi.fn(async () => "browser" as const);
-const deleteSharedFile = vi.fn(async () => undefined);
+const downloadSharedFile = vi.fn(async (_file: PortalFile) => "browser" as const);
+const deleteSharedFile = vi.fn(async (_id: string) => undefined);
 const markFilesSeen = vi.fn(async () => undefined);
 let unreadFiles = 0;
 
@@ -100,9 +100,13 @@ vi.mock("@/portal/lib/files", () => ({
   deleteSharedFile: (id: string) => deleteSharedFile(id),
 }));
 
+// null = the counts have not arrived yet (cold start from a push).
+let countsArrived = true;
 vi.mock("@/portal/lib/unread", () => ({
   usePortalUnread: () => ({
-    byClient: new Map([[CLIENT, { client_id: CLIENT, unread_messages: 0, unread_updates: 0, unread_files: unreadFiles }]]),
+    byClient: countsArrived
+      ? new Map([[CLIENT, { client_id: CLIENT, unread_messages: 0, unread_updates: 0, unread_files: unreadFiles }]])
+      : new Map(),
     markFilesSeen,
   }),
 }));
@@ -133,6 +137,7 @@ beforeEach(() => {
     row({ id: "3", name: "Starší podklady.zip", sender_role: "admin", created_at: "2026-12-01T10:00:00Z" }),
   );
   unreadFiles = 0;
+  countsArrived = true;
   downloadSharedFile.mockClear();
   deleteSharedFile.mockClear();
   markFilesSeen.mockClear();
@@ -150,6 +155,20 @@ describe("Soubory screen", () => {
     expect(items[1].textContent).toContain("Od vás");
     expect(items[2].textContent).not.toContain("Nové");
     // Opening the screen clears the badge.
+    expect(markFilesSeen).toHaveBeenCalledWith(CLIENT);
+  });
+
+  it("waits for counts that land after the screen (opened from a push) before marking anything seen", async () => {
+    countsArrived = false;
+    unreadFiles = 1;
+    const { rerender } = render(<SharedFiles clientId={CLIENT} as="client" />);
+    await screen.findByText("Smlouva o dílo.pdf");
+    // Nothing known yet: clearing the badge now would hide what is new.
+    expect(markFilesSeen).not.toHaveBeenCalled();
+    countsArrived = true;
+    rerender(<SharedFiles clientId={CLIENT} as="client" />);
+    const list = screen.getByRole("list", { name: "Sdílené soubory" });
+    await waitFor(() => expect(within(list).getAllByRole("listitem")[0].textContent).toContain("Nové"));
     expect(markFilesSeen).toHaveBeenCalledWith(CLIENT);
   });
 

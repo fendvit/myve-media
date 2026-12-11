@@ -26,8 +26,8 @@ import {
   rememberList,
   watchSharedFiles,
 } from "../lib/files";
-import { formatDate } from "../lib/format";
 import { enqueue, onUploadDone, rejectReason, useUploadQueue } from "../lib/uploadQueue";
+import { shortDate } from "../lib/format";
 import { SHARED_ACCEPT, formatBytes, sharedFileKind } from "../lib/uploadRules";
 import { UploadError } from "../lib/uploads";
 import { usePortalUnread } from "../lib/unread";
@@ -42,7 +42,7 @@ const KIND_ICON = {
   other: FileIcon,
 } as const;
 
-type RowState = { phase: "idle" } | { phase: "preparing" } | { phase: "done" } | { phase: "error"; message: string };
+type RowState ={ phase: "idle" } | { phase: "preparing" } | { phase: "done" } | { phase: "error"; message: string };
 
 /**
  * Soubory: every file shared between MYVE and one client, newest first.
@@ -64,14 +64,30 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
   const queue = useUploadQueue().filter((item) => item.dest === "shared" && item.clientId === clientId);
   const { byClient, markFilesSeen } = usePortalUnread();
 
-  // Which files are "new" is fixed when the screen opens, so the marker stays
-  // put while you look, even though opening the screen clears the badge.
-  const unreadAtOpen = useRef<number | null>(null);
-  if (unreadAtOpen.current === null) unreadAtOpen.current = byClient.get(clientId)?.unread_files ?? 0;
-
+  // Which files are "new" is fixed once, so the marker stays put while you
+  // look even though opening the screen clears the badge. On a cold start (a
+  // push opening /soubory) the counts land a moment after this screen does, so
+  // wait for them before marking anything seen — otherwise the markers never
+  // appear and the badge is gone (seen in the before/after sheet, 2026-12-11).
+  const countRow = byClient.get(clientId);
+  const [unreadAtOpen, setUnreadAtOpen] = useState<number | null>(() =>
+    countRow ? countRow.unread_files ?? 0 : null,
+  );
   useEffect(() => {
-    void markFilesSeen(clientId);
-  }, [clientId, markFilesSeen]);
+    if (unreadAtOpen !== null) return;
+    if (countRow) {
+      setUnreadAtOpen(countRow.unread_files ?? 0);
+      return;
+    }
+    // Counts that never come (offline, an old database) must not block the screen.
+    const timer = window.setTimeout(() => setUnreadAtOpen(0), 4000);
+    return () => window.clearTimeout(timer);
+  }, [countRow, unreadAtOpen]);
+
+  const countsKnown = unreadAtOpen !== null;
+  useEffect(() => {
+    if (countsKnown) void markFilesSeen(clientId);
+  }, [countsKnown, clientId, markFilesSeen]);
 
   useEffect(() => {
     let active = true;
@@ -163,9 +179,13 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
   const newIds = new Set(
     files
       .filter((f) => f.sender_role !== as)
-      .slice(0, unreadAtOpen.current ?? 0)
+      .slice(0, unreadAtOpen ?? 0)
       .map((f) => f.id),
   );
+
+  // Same rule as the RLS delete policy: MYVE any file, a client its own uploads.
+  const deletable = (file: PortalFile) => as === "admin" || file.sender_role === "client";
+  const anyDeletable = files.some(deletable);
 
   const intro =
     as === "client"
@@ -201,7 +221,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
           <Upload className="h-4 w-4" />
           {as === "client" ? "Nahrát soubor" : "Poslat soubor klientovi"}
         </Button>
-        <p className="text-xs text-muted-foreground">Dokumenty, obrázky, videa a ZIP, jeden soubor do 4 GB.</p>
+        <p className="text-xs text-muted-foreground">Dokumenty, obrázky, videa a ZIP, jeden soubor do 4&nbsp;GB.</p>
       </div>
 
       {refused.length > 0 && (
@@ -242,8 +262,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
           {files.map((file) => {
             const Icon = KIND_ICON[sharedFileKind(file.name)];
             const state = rows[file.id] ?? { phase: "idle" };
-            const mine = file.sender_role === as;
-            const canDelete = as === "admin" || file.sender_role === "client";
+            const canDelete = deletable(file);
             const from = file.sender_role === "admin" ? "Od MYVE" : as === "admin" ? "Od klienta" : "Od vás";
             const isNew = newIds.has(file.id);
 
@@ -273,28 +292,33 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                   onClick={() => void download(file)}
                   onPointerEnter={() => prefetchLink(file.id)}
                   onTouchStart={() => prefetchLink(file.id)}
-                  className="group min-w-0 flex-1 flex items-center gap-3 px-3 py-3 sm:px-4 text-left hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors"
+                  className="group min-w-0 flex-1 flex items-center gap-2.5 sm:gap-3 pl-3 pr-1 py-3 sm:px-4 text-left hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors"
                   aria-label={`Stáhnout ${file.name}`}
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground">
-                    <Icon className="h-5 w-5" aria-hidden />
+                  <span className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-xl bg-secondary text-muted-foreground">
+                    <Icon className="h-[18px] w-[18px] sm:h-5 sm:w-5" aria-hidden />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate font-medium text-sm">{file.name}</span>
-                      {isNew && (
-                        <span className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
+                    {/* Two lines, not one: at 320 px a one-line name kept ~10 characters. */}
+                    <span className="block font-medium text-sm leading-snug line-clamp-2 break-words">{file.name}</span>
+                    <span className="mt-0.5 flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground tabular-nums">
+                      {isNew && state.phase === "idle" && (
+                        <span className="rounded-full bg-primary px-2 py-px text-[10px] font-bold uppercase tracking-wide text-primary-foreground">
                           Nové
                         </span>
                       )}
-                    </span>
-                    <span className="block text-xs text-muted-foreground tabular-nums truncate">
                       {state.phase === "error" ? (
                         <span className="text-destructive">{state.message}</span>
                       ) : state.phase === "done" ? (
                         "Stahování spuštěno"
                       ) : (
-                        `${from} · ${formatBytes(file.size_bytes)} · ${formatDate(file.created_at)}`
+                        // Each part stays whole; a narrow row wraps between them, never inside a date.
+                        [from, formatBytes(file.size_bytes), shortDate(file.created_at)].map((part, i) => (
+                          <span key={i} className="whitespace-nowrap">
+                            {i > 0 && <span aria-hidden>· </span>}
+                            {part}
+                          </span>
+                        ))
                       )}
                     </span>
                   </span>
@@ -314,7 +338,9 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                     )}
                   </span>
                 </button>
-                {canDelete && (mine || as === "admin") && (
+                {/* Keeps every download icon in one column when only some rows can be deleted. */}
+                {!canDelete && anyDeletable && <span className="hidden sm:block mr-1.5 h-11 w-11 shrink-0" aria-hidden />}
+                {canDelete && (
                   <button
                     type="button"
                     onClick={() => setConfirming(file.id)}

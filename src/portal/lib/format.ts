@@ -50,3 +50,13 @@ export function relativeFromNow(iso: string): string {
 
   return dateOnly.format(new Date(iso));
 }
+
+/**
+ * "11. 12." this year, "11. 12. 2025" before. The long form („11. prosince
+ * 2026") was cut off on a 375 px phone next to a delete button (Soubory).
+ */
+export function shortDate(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const base = `${date.getDate()}. ${date.getMonth() + 1}.`;
+  return date.getFullYear() === now.getFullYear() ? base : `${base} ${date.getFullYear()}`;
+}

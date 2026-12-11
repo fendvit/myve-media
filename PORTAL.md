@@ -575,6 +575,53 @@ secret. Části nesou HMAC token (`TOKEN_SECRET`), `/admin/*` jen `ADMIN_TOKEN`
 Nový klient = modul `planner` v portálu + řádek v `clients.json` s
 `portal_client_id` a `dst_portal`. Bez řádku zůstanou jeho soubory v R2.
 
+## Soubory — sdílené soubory s každým klientem (od 11. 12. 2026)
+
+Vít, 11. 12. 2026: „v myve portálu přidej nahrávání souborů a automatické
+stahování úplně pro všechny klienty“ (upřesnil: hlavně aby klient mohl nahrávat,
+klidně oboustranně). Záložka **Soubory** u každého klienta (žádný modul) a stejná
+záložka ve správě klienta. Dokumenty, obrázky, videa a ZIP, jeden soubor do 4 GB.
+
+| Část | Kde |
+| --- | --- |
+| Tabulka (index + práva) | `portal_files`, migrace `20261211120000_portal_files.sql` |
+| Bajty | R2 `myve-client-uploads`, složka `files/<klient>/…` — **trvale** (na rozdíl od `in/`, které si stahuje a maže PC) |
+| Worker | `workers/upload`: `/f/start`, společné `/u/part` + `/u/complete` + `/u/abort`, `/f/link`, `/f/get`, `/f/delete` |
+| Pravidla (sdílí portál i Worker) | `src/portal/lib/uploadRules.ts` → `SHARED_EXTENSIONS` (allowlist), `sharedFileKey`, `attachmentDisposition`, `MAX_SHARED_TOTAL_BYTES` (20 GB všech klientů) |
+| Portál | `lib/files.ts` (seznam s cache, realtime, stažení, mazání), `components/SharedFiles.tsx`, fronta `lib/uploadQueue.ts` (`dest: "shared"`) |
+| Push | `send-push` kind `file` → klient „Máte nový soubor“ (otevře `/soubory`), admin „Nový soubor — <klient>“ |
+
+**Kdo smí co (RLS, ověřeno 11. 12. na ostré DB v transakci s rollbackem, 14/14):**
+klient vidí a přidává jen soubory své složky, maže jen to, co sám nahrál; MYVE
+vidí, přidává a maže všechno; nikdo řádek nepřepisuje (žádný UPDATE); `anon` nic.
+Kdo soubor nahrál (`uploaded_by`, `sender_role`) dosazuje trigger z přihlášení,
+klíč musí ležet ve složce řádkového klienta (check constraint). Ověření znovu:
+`supabase/tests/portal_files_rls.template.sql` (doplnit dva klienty + admina,
+pustit; vše skončí rollbackem).
+
+**„Automaticky“** = soubor od druhé strany se objeví sám (realtime + odznak
+`unread_files` na záložce + push) a stáhne se jedním ťuknutím: Worker podepíše
+hodinový odkaz na náš vlastní R2 objekt, odpověď je `Content-Disposition:
+attachment` + `nosniff` + `CSP sandbox`, takže se soubor uloží, nikdy nevykreslí.
+
+**Nativní appka:** do vydání s `@capacitor/filesystem` + `@capacitor/share` se
+stažení předá systémovému prohlížeči (taky jedno ťuknutí, uloží do Stažených).
+S pluginy (`npx cap sync` + nové vydání) se soubor uloží rovnou do
+`Dokumenty/MYVE` a nabídne se otevřít / sdílet — kód v `lib/files.ts` je na to
+připravený (`registerPlugin`, `isPluginAvailable`). Android 10 by navíc chtěl
+`requestLegacyExternalStorage` v manifestu.
+
+**Pořadí nasazení (rozbije se, když se otočí):**
+1. migrace (`supabase db push` nebo MCP `apply_migration`) — jinak nový portál
+   volá neexistující tabulku a sloupec `files_seen_at`;
+2. `cd workers/upload && wrangler deploy` — nové trasy, staré beze změny
+   (PC routes dál berou jen `in/` klíče);
+3. `supabase functions deploy send-push --project-ref nkfefurnjhupzealopym`;
+4. merge PR (Vercel nasadí web); appky až dalším `/app-release`.
+
+Smazání klienta (`delete-client`) maže řádky kaskádou, ale **R2 objekty v
+`files/<klient>/` zůstanou** — zatím ručně, viz PR.
+
 ## Co záměrně ještě není
 
 - **Faktury z Fakturoidu**, archivace klientů, více adminů.
