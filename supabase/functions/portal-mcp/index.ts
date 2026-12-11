@@ -1588,6 +1588,7 @@ const HANDLERS: Record<string, ToolHandler> = {
         content_type: object.contentType || "application/octet-stream",
         size_bytes: object.size,
         sender_role: "admin",
+        note: typeof args.note === "string" && args.note.trim() ? args.note.trim().slice(0, 4000) : null,
       })
       .select(FILE_COLUMNS)
       .single();
@@ -1630,6 +1631,18 @@ const HANDLERS: Record<string, ToolHandler> = {
       .select(FILE_COLUMNS)
       .single();
     if (updateError) throw new ToolError(updateError.message);
+    return { file: describeFile(data as Record<string, unknown>) };
+  },
+
+  async set_file_note(db, args) {
+    const id = requireString(args, "file");
+    const note = typeof args.note === "string" ? args.note : "";
+    if (note.trim().length > 4000) throw new ToolError("`note` is longer than 4000 characters.");
+    const { error } = await db.rpc("portal_file_set_note", { p_file: id, p_note: note });
+    if (error) throw new ToolError(error.message);
+    const { data, error: readError } = await db.from("portal_files").select(FILE_COLUMNS).eq("id", id).maybeSingle();
+    if (readError) throw new ToolError(readError.message);
+    if (!data) throw new ToolError(`No file with id ${id}.`);
     return { file: describeFile(data as Record<string, unknown>) };
   },
 
