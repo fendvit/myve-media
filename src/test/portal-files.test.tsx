@@ -20,6 +20,14 @@ const CLIENT = "8487b9d4-eda7-48b1-a4cf-2ffa27481a88";
 const root = path.resolve(__dirname, "../..");
 const read = (p: string) => readFileSync(path.join(root, p), "utf-8");
 
+// Files are grouped by week (2026-12-12): read the rows of every week, newest week first.
+const rowsNow = () =>
+  screen.getAllByRole("list", { name: /^Sdílené soubory/ }).flatMap((l) => within(l).getAllByRole("listitem")).filter((li, i, all) => !li.querySelector("li") && all.indexOf(li) === i);
+const fileRows = async () => {
+  await screen.findAllByRole("list", { name: /^Sdílené soubory/ });
+  return rowsNow();
+};
+
 describe("Soubory rules (shared by the portal and the Worker)", () => {
   it("takes documents, pictures, video and ZIP, and nothing that runs", () => {
     for (const ok of ["Smlouva.PDF", "faktura.docx", "tabulka.xlsx", "IMG_1.HEIC", "klip.MOV", "podklady.zip", "logo.ai"])
@@ -149,17 +157,23 @@ beforeEach(() => {
   markFilesSeen.mockClear();
 });
 
+const showSide = async (label: RegExp) => fireEvent.click(await screen.findByRole("tab", { name: label }));
+
 describe("Soubory screen", () => {
   it("lists the client's files newest first and marks what MYVE sent since the last visit", async () => {
     unreadFiles = 1;
     render(<SharedFiles clientId={CLIENT} as="client" />);
-    const list = await screen.findByRole("list", { name: "Sdílené soubory" });
-    const items = within(list).getAllByRole("listitem");
+    // Something new from MYVE: the screen opens on „Od nás“.
+    await waitFor(() => expect(screen.getByRole("tab", { name: /^Od nás/ }).getAttribute("aria-selected")).toBe("true"));
+    const items = await fileRows();
     expect(items[0].textContent).toContain("Smlouva o dílo.pdf");
     expect(items[0].textContent).toContain("Od MYVE");
     expect(items[0].textContent).toContain("Nové");
-    expect(items[1].textContent).toContain("Od vás");
-    expect(items[2].textContent).not.toContain("Nové");
+    expect(items[1].textContent).toContain("Starší podklady.zip");
+    expect(items[1].textContent).not.toContain("Nové");
+    expect(rowsNow().some((li) => li.textContent?.includes("Logo klienta.ai"))).toBe(false);
+    await showSide(/^Od vás/);
+    expect((await fileRows())[0].textContent).toContain("Od vás");
     // Opening the screen clears the badge.
     expect(markFilesSeen).toHaveBeenCalledWith(CLIENT);
   });
@@ -168,18 +182,18 @@ describe("Soubory screen", () => {
     countsArrived = false;
     unreadFiles = 1;
     const { rerender } = render(<SharedFiles clientId={CLIENT} as="client" />);
-    await screen.findByText("Smlouva o dílo.pdf");
+    await screen.findByText("Logo klienta.ai");
     // Nothing known yet: clearing the badge now would hide what is new.
     expect(markFilesSeen).not.toHaveBeenCalled();
     countsArrived = true;
     rerender(<SharedFiles clientId={CLIENT} as="client" />);
-    const list = screen.getByRole("list", { name: "Sdílené soubory" });
-    await waitFor(() => expect(within(list).getAllByRole("listitem")[0].textContent).toContain("Nové"));
+    await waitFor(() => expect(rowsNow()[0].textContent).toContain("Nové"));
     expect(markFilesSeen).toHaveBeenCalledWith(CLIENT);
   });
 
   it("downloads in one tap", async () => {
     render(<SharedFiles clientId={CLIENT} as="client" />);
+    await showSide(/^Od nás/);
     fireEvent.click(await screen.findByRole("button", { name: "Stáhnout Smlouva o dílo.pdf" }));
     await waitFor(() => expect(downloadSharedFile).toHaveBeenCalledTimes(1));
     expect(downloadSharedFile.mock.calls[0][0]).toMatchObject({ id: "1" });
@@ -188,7 +202,7 @@ describe("Soubory screen", () => {
 
   it("lets a client delete its own upload only, after a confirmation", async () => {
     render(<SharedFiles clientId={CLIENT} as="client" />);
-    await screen.findByText("Smlouva o dílo.pdf");
+    await screen.findByText("Logo klienta.ai");
     expect(screen.queryByRole("button", { name: "Smazat Smlouva o dílo.pdf" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Smazat Logo klienta.ai" }));
     expect(deleteSharedFile).not.toHaveBeenCalled();
@@ -200,9 +214,12 @@ describe("Soubory screen", () => {
     render(<SharedFiles clientId={CLIENT} as="admin" />);
     await screen.findByText("Smlouva o dílo.pdf");
     expect(screen.getByRole("button", { name: "Smazat Smlouva o dílo.pdf" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Smazat Logo klienta.ai" })).toBeTruthy();
-    expect(screen.getByText(/Od klienta/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Poslat soubor klientovi" })).toBeTruthy();
+    await showSide(/^Od klienta/);
+    expect(screen.getByRole("button", { name: "Smazat Logo klienta.ai" })).toBeTruthy();
+    expect(rowsNow()[0].textContent).toContain("Od klienta");
+    // The upload form belongs to MYVE's own side only.
+    expect(screen.queryByRole("button", { name: "Poslat soubor klientovi" })).toBeNull();
   });
 
   it("shows a client upload our PC already saved as saved, without a download or a delete", async () => {
@@ -219,8 +236,8 @@ describe("Soubory screen", () => {
   it("shows a calm empty state with the upload button", async () => {
     files.length = 0;
     render(<SharedFiles clientId={CLIENT} as="client" />);
-    expect(await screen.findByText("Zatím tu nejsou žádné soubory")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Nahrát soubor" })).toBeTruthy();
+    expect(await screen.findByText("Zatím tu nic není")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Nahrát videa a soubory" })).toBeTruthy();
   });
 });
 
@@ -230,7 +247,7 @@ describe("Soubory for every client", () => {
     const nav = app.slice(app.indexOf("const CLIENT_NAV"), app.indexOf("const ADMIN_NAV"));
     expect(nav).toContain('{ to: "/soubory", label: "Soubory"');
     expect(app).toMatch(/item\.to === "\/soubory"\s+\? unread\?\.unread_files/);
-    expect(app).toContain('<Route path="soubory" element={<SharedFiles clientId={clientId} as="client" />} />');
+    expect(app).toContain('<Route path="soubory" element={<SharedFiles clientId={clientId} as="client" hasPlanner={hasPlanner} />} />');
   });
 
   it("has its own tab in the admin client screen", () => {

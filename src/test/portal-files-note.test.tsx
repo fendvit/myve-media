@@ -13,6 +13,14 @@ const CLIENT = "8487b9d4-eda7-48b1-a4cf-2ffa27481a88";
 const root = path.resolve(__dirname, "../..");
 const read = (p: string) => readFileSync(path.join(root, p), "utf-8");
 
+// Files are grouped by week (2026-12-12): read the rows of every week, newest week first.
+const rowsNow = () =>
+  screen.getAllByRole("list", { name: /^Sdílené soubory/ }).flatMap((l) => within(l).getAllByRole("listitem")).filter((li, i, all) => !li.querySelector("li") && all.indexOf(li) === i);
+const fileRows = async () => {
+  await screen.findAllByRole("list", { name: /^Sdílené soubory/ });
+  return rowsNow();
+};
+
 describe("caption + downloads: the migration", () => {
   const sql = read("supabase/migrations/20261211163241_portal_files_note_downloads.sql");
 
@@ -119,9 +127,12 @@ beforeEach(() => {
   enqueue.mockClear();
 });
 
+const showSide = async (label: RegExp) => fireEvent.click(await screen.findByRole("tab", { name: label }));
+
 describe("caption + downloads: the screen", () => {
   it("shows the caption under the file to the client, with a copy button", async () => {
     render(<SharedFiles clientId={CLIENT} as="client" />);
+    await showSide(/^Od nás/);
     expect(await screen.findByText(/Triatlon v 45\? Proč ne\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Kopírovat popisek" })).toBeTruthy();
     // A client cannot rewrite MYVE's caption.
@@ -130,6 +141,7 @@ describe("caption + downloads: the screen", () => {
 
   it("counts the client's download tap", async () => {
     render(<SharedFiles clientId={CLIENT} as="client" />);
+    await showSide(/^Od nás/);
     fireEvent.click(await screen.findByRole("button", { name: "Stáhnout Díl 1.mp4" }));
     await waitFor(() => expect(recordDownload).toHaveBeenCalledWith("1"));
   });
@@ -143,12 +155,12 @@ describe("caption + downloads: the screen", () => {
 
   it("tells MYVE how many times the client downloaded each file it sent", async () => {
     render(<SharedFiles clientId={CLIENT} as="admin" />);
-    const list = await screen.findByRole("list", { name: "Sdílené soubory" });
-    const items = within(list).getAllByRole("listitem");
+    const items = await fileRows();
     expect(items[0].textContent).toContain("klient stáhl 2×");
     expect(items[1].textContent).toContain("klient zatím nestáhl");
     // A client's own upload has no such line.
-    expect(items[2].textContent).not.toContain("stáhl");
+    await showSide(/^Od klienta/);
+    expect((await fileRows())[0].textContent).not.toContain("stáhl");
   });
 
   it("sends the caption written before picking the file along with the upload", async () => {

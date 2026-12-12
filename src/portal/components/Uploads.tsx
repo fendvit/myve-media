@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { Check, Clock, Loader2, RotateCcw, Upload, X } from "lucide-react";
+import { Check, ChevronRight, Clock, Loader2, RotateCcw, Upload, X } from "lucide-react";
+import { fileCount, groupByWeek } from "../lib/weeks";
 import { Button } from "@/components/ui/button";
 import { cancel, enqueue, isActive, rejectReason, retry, useUploadQueue, type QueueItem } from "../lib/uploadQueue";
 import { formatBytes } from "../lib/uploadRules";
@@ -68,6 +69,7 @@ export function UploadPanel({
       <Button
         type="button"
         onClick={() => input.current?.click()}
+        data-zapis
         className="rounded-xl h-11 px-5 gap-2 text-primary-foreground"
         style={{ background: "var(--gradient-primary)" }}
       >
@@ -87,9 +89,40 @@ export function UploadPanel({
         </ul>
       )}
 
-      {mine.length > 0 && (
-        <ul className="divide-y divide-border rounded-xl bg-secondary" aria-label="Nahrané soubory">
-          {mine.map((file) => (
+      {mine.length > 0 && cardId === null ? (
+        // Footage without a card piles up every week: this week open, older weeks folded (Ondřej, 12. 12. 2026).
+        <div className="space-y-2">
+          {groupByWeek(mine, (file) => file.uploadedAt).map((group) => (
+            <details key={group.key} open={group.current || undefined} className="group/week" data-testid={`zabery-${group.key}`}>
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open/week:rotate-90" aria-hidden />
+                <span>{group.label}</span>
+                <span className="font-normal text-muted-foreground tabular-nums">
+                  {group.current ? `${group.range} · ` : ""}
+                  {fileCount(group.items.length)}
+                </span>
+              </summary>
+              {group.items.length === 0 ? (
+                <p className="px-1 pb-1 text-sm text-muted-foreground">
+                  {as === "client" ? "Tento týden jste zatím nic nenahráli." : "Tento týden klient zatím nic nenahrál."}
+                </p>
+              ) : (
+                <FileList files={group.items} label={`Nahrané soubory, ${group.label}`} />
+              )}
+            </details>
+          ))}
+        </div>
+      ) : (
+        mine.length > 0 && <FileList files={mine} label="Nahrané soubory" />
+      )}
+    </section>
+  );
+}
+
+function FileList({ files, label }: { files: UploadedFile[]; label: string }) {
+  return (
+        <ul className="divide-y divide-border rounded-xl bg-secondary" aria-label={label}>
+          {files.map((file) => (
             <li key={file.key} className="flex items-center gap-3 px-3 py-2.5 text-sm">
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{file.name}</span>
@@ -109,8 +142,6 @@ export function UploadPanel({
             </li>
           ))}
         </ul>
-      )}
-    </section>
   );
 }
 

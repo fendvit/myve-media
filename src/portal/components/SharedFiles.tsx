@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
+  ChevronRight,
   Copy,
   Download,
   File as FileIcon,
@@ -35,6 +36,7 @@ import {
 } from "../lib/files";
 import { enqueue, onUploadDone, rejectReason, useUploadQueue } from "../lib/uploadQueue";
 import { shortDate } from "../lib/format";
+import { fileCount, groupByWeek, groupUploads, uploadLabel } from "../lib/weeks";
 import { SHARED_ACCEPT, formatBytes, sharedFileKind } from "../lib/uploadRules";
 import { UploadError } from "../lib/uploads";
 import { usePortalUnread } from "../lib/unread";
@@ -58,7 +60,16 @@ type RowState ={ phase: "idle" } | { phase: "preparing" } | { phase: "done" } | 
  * two ends: what the other side shared shows up by itself (realtime + the
  * unread badge on the tab), a tap downloads it, and anyone can add a file.
  */
-export default function SharedFiles({ clientId, as }: { clientId: string; as: SenderRole }) {
+export default function SharedFiles({
+  clientId,
+  as,
+  hasPlanner = false,
+}: {
+  clientId: string;
+  as: SenderRole;
+  /** The client films for us: footage goes in the planner, not here (Ondřej, 12. 12. 2026). */
+  hasPlanner?: boolean;
+}) {
   const cached = cachedSharedFiles(clientId);
   const [files, setFiles] = useState<PortalFile[]>(() => cached ?? []);
   const [loading, setLoading] = useState(!cached);
@@ -71,6 +82,10 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
   // One caption being edited at a time: file id + its text.
   const [editing, setEditing] = useState<{ id: string; text: string; saving?: boolean; error?: string } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  // Od nás / Od vás (Vít, 12. 12. 2026): what MYVE sent and what the client sent, never mixed.
+  // Opens on the other side when something new from it waits, otherwise on your own uploads.
+  const [side, setSide] = useState<SenderRole>(as);
+  const sidePicked = useRef(false);
   const input = useRef<HTMLInputElement>(null);
 
   const queue = useUploadQueue().filter((item) => item.dest === "shared" && item.clientId === clientId);
@@ -97,6 +112,12 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
   }, [countRow, unreadAtOpen]);
 
   const countsKnown = unreadAtOpen !== null;
+  // Something new from the other side (a push opened this screen): show it first, once.
+  useEffect(() => {
+    if (sidePicked.current || unreadAtOpen === null) return;
+    sidePicked.current = true;
+    if (unreadAtOpen > 0) setSide(as === "admin" ? "client" : "admin");
+  }, [unreadAtOpen, as]);
   useEffect(() => {
     if (countsKnown) void markFilesSeen(clientId);
   }, [countsKnown, clientId, markFilesSeen]);
@@ -245,95 +266,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
     as === "admin" || (file.sender_role === "client" && !file.stored_at);
   const anyDeletable = files.some(deletable);
 
-  const intro =
-    as === "client"
-      ? "Smlouvy, podklady, fotografie i videa na jednom místě. Co vám pošleme, objeví se zde samo a stáhnete si to jedním ťuknutím."
-      : "Co sem nahrajete, klient uvidí hned a stáhne si to jedním ťuknutím. Soubory od klienta se tu objeví samy.";
-
-  return (
-    <section aria-labelledby="soubory-nadpis" className="space-y-4">
-      <div className="space-y-1">
-        <h2 id="soubory-nadpis" className="font-display text-xl lg:text-2xl font-bold tracking-tight">
-          Soubory
-        </h2>
-        <p className="text-sm text-muted-foreground leading-relaxed max-w-prose">{intro}</p>
-      </div>
-
-      <input
-        ref={input}
-        type="file"
-        multiple
-        accept={SHARED_ACCEPT}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
-        onChange={(event) => pick(event.target.files)}
-      />
-      <div className="space-y-1.5">
-        <label htmlFor="soubor-popisek" className="block text-sm font-medium">
-          Popisek k souboru <span className="font-normal text-muted-foreground">(nepovinné)</span>
-        </label>
-        <textarea
-          id="soubor-popisek"
-          value={draftNote}
-          maxLength={NOTE_MAX}
-          rows={3}
-          onChange={(event) => setDraftNote(event.target.value)}
-          placeholder={
-            as === "admin"
-              ? "Např. popisek k videu na Instagram, nebo co s tím souborem udělat."
-              : "Co bychom k souboru měli vědět?"
-          }
-          className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-base sm:text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
-        />
-        <Button
-          type="button"
-          onClick={() => input.current?.click()}
-          className="w-full sm:w-auto rounded-xl h-11 px-5 gap-2 text-primary-foreground"
-          style={{ background: "var(--gradient-primary)" }}
-        >
-          <Upload className="h-4 w-4" />
-          {as === "client" ? "Nahrát soubor" : "Poslat soubor klientovi"}
-        </Button>
-        <p className="text-xs text-muted-foreground">Dokumenty, obrázky, videa a ZIP, jeden soubor do 4&nbsp;GB.</p>
-      </div>
-
-      {refused.length > 0 && (
-        <p role="alert" className="text-sm text-destructive">
-          Nenahráli jsme: {refused.join(", ")}.
-        </p>
-      )}
-
-      {queue.length > 0 && (
-        <ul className="space-y-2" aria-label="Nahrávání">
-          {queue.map((item) => (
-            <QueueRow key={item.id} item={item} />
-          ))}
-        </ul>
-      )}
-
-      {loadError && files.length === 0 ? (
-        <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
-          <AlertCircle className="h-4 w-4 shrink-0" /> {loadError}
-        </p>
-      ) : loading && files.length === 0 ? (
-        // No skeleton flash: a quiet spinner only if the first load is slow.
-        <div className="flex justify-center py-10 text-muted-foreground animate-in fade-in-0 duration-300 [animation-delay:400ms] [animation-fill-mode:backwards]">
-          <Loader2 className="h-5 w-5 animate-spin" aria-label="Načítám soubory" />
-        </div>
-      ) : files.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border px-6 py-10 text-center">
-          <FolderOpen className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
-          <p className="mt-3 font-display font-semibold">Zatím tu nejsou žádné soubory</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {as === "client"
-              ? "Jakmile vám něco pošleme, objeví se to zde. Nahrát sem můžete i vy."
-              : "Pošlete klientovi první soubor, nebo počkejte, až nějaký nahraje on."}
-          </p>
-        </div>
-      ) : (
-        <ul className="divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden" aria-label="Sdílené soubory">
-          {files.map((file) => {
+  const renderRow = (file: PortalFile) => {
             const Icon = KIND_ICON[sharedFileKind(file.name)];
             const state = rows[file.id] ?? { phase: "idle" };
             // A client upload our PC already pulled is no longer in R2: no download, a status instead.
@@ -434,6 +367,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                   <button
                     type="button"
                     onClick={() => setConfirming(file.id)}
+                    data-zapis
                     className="mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:text-destructive hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                     aria-label={`Smazat ${file.name}`}
                   >
@@ -495,6 +429,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                         <button
                           type="button"
                           onClick={() => setEditing({ id: file.id, text: file.note ?? "" })}
+                          data-zapis
                           className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Pencil className="h-4 w-4" /> Upravit
@@ -508,6 +443,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                       <button
                         type="button"
                         onClick={() => setEditing({ id: file.id, text: "" })}
+                        data-zapis
                         className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Pencil className="h-4 w-4" /> Přidat popisek
@@ -517,8 +453,189 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                 )}
               </li>
             );
-          })}
+  };
+
+  const own = side === as;
+  const shown = files.filter((f) => f.sender_role === side);
+  const sideLabel = (who: SenderRole) => (who === "admin" ? "Od nás" : as === "admin" ? "Od klienta" : "Od vás");
+  const unreadOn = (who: SenderRole) => (who === as ? 0 : files.filter((f) => newIds.has(f.id)).length);
+
+  const intro =
+    as === "client"
+      ? own
+        ? hasPlanner
+          ? "Sem nahrajte všechno, co natočíte: videa i fotky, v plné kvalitě. Co nahrajete najednou, drží pohromadě jako jedno nahrání. My si vše stáhneme a vybereme, co použijeme."
+          : "Sem nahrajte, co nám chcete poslat: podklady, fotografie i videa. My si je hned stáhneme."
+        : "Co vám pošleme, objeví se zde samo a stáhnete si to jedním ťuknutím."
+      : own
+        ? "Co sem nahrajete, klient uvidí hned a stáhne si to jedním ťuknutím."
+        : "Co klient nahraje, objeví se tu samo a náš počítač si to stáhne a uloží.";
+
+  return (
+    <section aria-labelledby="soubory-nadpis" className="space-y-4">
+      <div className="space-y-1">
+        <h2 id="soubory-nadpis" className="font-display text-xl lg:text-2xl font-bold tracking-tight">
+          Soubory
+        </h2>
+      </div>
+
+      <div role="tablist" aria-label="Čí soubory" className="flex gap-1 bg-secondary rounded-xl p-1 sm:max-w-sm">
+        {(as === "admin" ? (["admin", "client"] as const) : (["client", "admin"] as const)).map((who) => (
+          <button
+            key={who}
+            type="button"
+            role="tab"
+            aria-selected={side === who}
+            onClick={() => setSide(who)}
+            className={[
+              "flex-1 min-h-11 flex items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors",
+              side === who ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            ].join(" ")}
+          >
+            {sideLabel(who)}
+            <span className="text-xs font-normal text-muted-foreground tabular-nums">
+              {files.filter((f) => f.sender_role === who).length}
+            </span>
+            {side !== who && unreadOn(who) > 0 && (
+              <span className="h-2 w-2 rounded-full bg-primary" aria-label="Nové" />
+            )}
+          </button>
+        ))}
+      </div>
+
+      <p className="text-sm text-muted-foreground leading-relaxed max-w-prose">{intro}</p>
+
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept={SHARED_ACCEPT}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(event) => pick(event.target.files)}
+      />
+      {own && (
+      <div className="space-y-1.5">
+        <label htmlFor="soubor-popisek" className="block text-sm font-medium">
+          {as === "client" ? "Popisek k nahrání" : "Popisek k souboru"} <span className="font-normal text-muted-foreground">(nepovinné)</span>
+        </label>
+        <textarea
+          id="soubor-popisek"
+          value={draftNote}
+          maxLength={NOTE_MAX}
+          rows={3}
+          onChange={(event) => setDraftNote(event.target.value)}
+          placeholder={
+            as === "admin"
+              ? "Např. popisek k videu na Instagram, nebo co s tím souborem udělat."
+              : "Např. „Úterní trénink v bazénu“. Nemusíte nic psát."
+          }
+          className="w-full rounded-xl border border-input bg-background px-3 py-2.5 text-base sm:text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-y"
+        />
+        <Button
+          type="button"
+          onClick={() => input.current?.click()}
+          data-zapis
+          className="w-full sm:w-auto rounded-xl h-11 px-5 gap-2 text-primary-foreground"
+          style={{ background: "var(--gradient-primary)" }}
+        >
+          <Upload className="h-4 w-4" />
+          {as === "client" ? "Nahrát videa a soubory" : "Poslat soubor klientovi"}
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          Vyberte klidně víc souborů najednou. Dokumenty, obrázky, videa a ZIP, jeden soubor do 4&nbsp;GB.
+        </p>
+      </div>
+      )}
+
+      {refused.length > 0 && (
+        <p role="alert" className="text-sm text-destructive">
+          Nenahráli jsme: {refused.join(", ")}.
+        </p>
+      )}
+
+      {queue.length > 0 && (
+        <ul className="space-y-2" aria-label="Nahrávání">
+          {queue.map((item) => (
+            <QueueRow key={item.id} item={item} />
+          ))}
         </ul>
+      )}
+
+      {loadError && files.length === 0 ? (
+        <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
+          <AlertCircle className="h-4 w-4 shrink-0" /> {loadError}
+        </p>
+      ) : loading && files.length === 0 ? (
+        // No skeleton flash: a quiet spinner only if the first load is slow.
+        <div className="flex justify-center py-10 text-muted-foreground animate-in fade-in-0 duration-300 [animation-delay:400ms] [animation-fill-mode:backwards]">
+          <Loader2 className="h-5 w-5 animate-spin" aria-label="Načítám soubory" />
+        </div>
+      ) : shown.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-border px-6 py-10 text-center">
+          <FolderOpen className="mx-auto h-8 w-8 text-muted-foreground" aria-hidden />
+          <p className="mt-3 font-display font-semibold">Zatím tu nic není</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {own
+              ? as === "client"
+                ? "Nahrajte první videa nebo soubory tlačítkem výše."
+                : "Pošlete klientovi první soubor tlačítkem výše."
+              : as === "client"
+                ? "Jakmile vám něco pošleme, objeví se to zde."
+                : "Klient zatím nic nenahrál."}
+          </p>
+        </div>
+      ) : (
+        // By week: this week open on top, older weeks folded (nothing deleted).
+        <div className="space-y-3">
+          {groupByWeek(shown, (f) => f.created_at).map((group) => (
+            <details
+              key={group.key}
+              open={group.current || undefined}
+              className="group/week"
+              data-testid={`tyden-${group.key}`}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open/week:rotate-90" aria-hidden />
+                <span>{group.label}</span>
+                <span className="font-normal text-muted-foreground tabular-nums">
+                  {group.current ? `${group.range} · ` : ""}
+                  {fileCount(group.items.length)}
+                </span>
+              </summary>
+              {group.items.length === 0 ? (
+                <p className="px-1 pb-1 text-sm text-muted-foreground">Tento týden zatím nic. Starší soubory najdete níže.</p>
+              ) : (
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden" aria-label={`Sdílené soubory, ${group.label}`}>
+          {groupUploads(group.items).map((batch) =>
+            batch.length === 1 ? (
+              renderRow(batch[0])
+            ) : (
+              <li key={`davka-${batch[0].id}`}>
+                <details open={group.current || undefined} className="group/batch">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 py-2 sm:px-4 text-sm [&::-webkit-details-marker]:hidden hover:bg-secondary/60">
+                    <FolderOpen className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">Nahrání {uploadLabel(batch[batch.length - 1].created_at)}</span>
+                      <span className="block text-xs text-muted-foreground tabular-nums">
+                        {fileCount(batch.length)} · {formatBytes(batch.reduce((sum, f) => sum + f.size_bytes, 0))}
+                      </span>
+                    </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open/batch:rotate-90" aria-hidden />
+                  </summary>
+                  <ul className="divide-y divide-border border-t border-border bg-secondary/30" aria-label={`Nahrání ${uploadLabel(batch[batch.length - 1].created_at)}`}>
+                    {batch.map(renderRow)}
+                  </ul>
+                </details>
+              </li>
+            ),
+          )}
+        </ul>
+              )}
+            </details>
+          ))}
+        </div>
       )}
     </section>
   );
