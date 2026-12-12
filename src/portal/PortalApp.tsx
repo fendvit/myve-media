@@ -215,7 +215,7 @@ function ClientRoutes({ clientId }: { clientId: string }) {
         <Route path="projekt" element={<ClientHome />} />
         <Route path="plan" element={planner} />
         <Route path="chat" element={<ClientChatRoute clientId={clientId} />} />
-        <Route path="soubory" element={<SharedFiles clientId={clientId} as="client" />} />
+        <Route path="soubory" element={<SharedFiles clientId={clientId} as="client" hasPlanner={hasPlanner} />} />
         <Route path="zmeny" element={<ClientChanges />} />
         <Route path="kontakt" element={<ClientContact />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import AdminChanges from "../components/AdminChanges";
 import Board from "../components/Board";
 import Chat from "../components/Chat";
+import ClientPreview from "../components/ClientPreview";
 import SharedFiles from "../components/SharedFiles";
 import { PLANNER_MODULE } from "../lib/board";
 import UnreadBadge from "../components/UnreadBadge";
@@ -497,6 +498,8 @@ export default function AdminClient() {
   // them (or their notification). The counts can land a moment after this
   // screen does on a cold start, so the switch also happens late, but only
   // until you pick a tab yourself: after that nothing moves under your hand.
+  // Plan + files seen exactly as the client sees them (Vit, 12. 12. 2026).
+  const [asClient, setAsClient] = useState(false);
   const [tab, setTab] = useState<"projects" | "chat" | "files" | "changes" | "plan">(() =>
     unreadMessages > 0 ? "chat" : "projects",
   );
@@ -636,6 +639,13 @@ export default function AdminClient() {
             </button>
           ))}
         </div>
+
+        {(tab === "plan" || tab === "files") && (
+          <label className="mb-3 -mt-1 inline-flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
+            <Switch checked={asClient} onCheckedChange={setAsClient} />
+            <span>Zobrazit očima klienta</span>
+          </label>
+        )}
       </div>
 
       {tab === "projects" ? (
@@ -682,14 +692,31 @@ export default function AdminClient() {
         <div className="flex-1 min-h-0 overflow-y-auto">
           {/* Wider than the other tabs: six columns want the whole monitor. */}
           <div className="w-full px-4 pb-6 lg:px-10 lg:pb-10">
-            <Board key={clientId} clientId={clientId} as="admin" />
+            {asClient ? (
+              <ClientPreview>
+                <Board key={`${clientId}-klient`} clientId={clientId} as="client" />
+              </ClientPreview>
+            ) : (
+              <Board key={clientId} clientId={clientId} as="admin" />
+            )}
           </div>
         </div>
       ) : tab === "files" ? (
         <div className="flex-1 min-h-0 overflow-y-auto">
           <div className="mx-auto w-full max-w-3xl lg:max-w-5xl px-4 pb-6 lg:px-10 lg:pb-10">
             {/* Keyed: one client's files never flash in another's folder. */}
-            <SharedFiles key={clientId} clientId={clientId} as="admin" />
+            {asClient ? (
+              <ClientPreview>
+                <SharedFiles
+                  key={`${clientId}-klient`}
+                  clientId={clientId}
+                  as="client"
+                  hasPlanner={(client.modules ?? []).includes(PLANNER_MODULE)}
+                />
+              </ClientPreview>
+            ) : (
+              <SharedFiles key={clientId} clientId={clientId} as="admin" />
+            )}
           </div>
         </div>
       ) : tab === "changes" ? (

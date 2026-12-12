@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
+  ChevronRight,
   Copy,
   Download,
   File as FileIcon,
@@ -35,6 +36,7 @@ import {
 } from "../lib/files";
 import { enqueue, onUploadDone, rejectReason, useUploadQueue } from "../lib/uploadQueue";
 import { shortDate } from "../lib/format";
+import { fileCount, groupByWeek } from "../lib/weeks";
 import { SHARED_ACCEPT, formatBytes, sharedFileKind } from "../lib/uploadRules";
 import { UploadError } from "../lib/uploads";
 import { usePortalUnread } from "../lib/unread";
@@ -58,7 +60,16 @@ type RowState ={ phase: "idle" } | { phase: "preparing" } | { phase: "done" } | 
  * two ends: what the other side shared shows up by itself (realtime + the
  * unread badge on the tab), a tap downloads it, and anyone can add a file.
  */
-export default function SharedFiles({ clientId, as }: { clientId: string; as: SenderRole }) {
+export default function SharedFiles({
+  clientId,
+  as,
+  hasPlanner = false,
+}: {
+  clientId: string;
+  as: SenderRole;
+  /** The client films for us: footage goes in the planner, not here (Ondřej, 12. 12. 2026). */
+  hasPlanner?: boolean;
+}) {
   const cached = cachedSharedFiles(clientId);
   const [files, setFiles] = useState<PortalFile[]>(() => cached ?? []);
   const [loading, setLoading] = useState(!cached);
@@ -246,7 +257,9 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
   const anyDeletable = files.some(deletable);
 
   const intro =
-    as === "client"
+    as === "client" && hasPlanner
+      ? "Sem vám posíláme hotová videa, fotky a podklady. Natočené záběry nahrávejte v Plánovači tlačítkem Nahrát záběry."
+      : as === "client"
       ? "Smlouvy, podklady, fotografie i videa na jednom místě. Co vám pošleme, objeví se zde samo a stáhnete si to jedním ťuknutím."
       : "Co sem nahrajete, klient uvidí hned a stáhne si to jedním ťuknutím. Soubory od klienta se tu objeví samy.";
 
@@ -289,6 +302,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
         <Button
           type="button"
           onClick={() => input.current?.click()}
+          data-zapis
           className="w-full sm:w-auto rounded-xl h-11 px-5 gap-2 text-primary-foreground"
           style={{ background: "var(--gradient-primary)" }}
         >
@@ -332,8 +346,28 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
           </p>
         </div>
       ) : (
-        <ul className="divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden" aria-label="Sdílené soubory">
-          {files.map((file) => {
+        // By week: this week open on top, older weeks folded (nothing deleted).
+        <div className="space-y-3">
+          {groupByWeek(files, (f) => f.created_at).map((group) => (
+            <details
+              key={group.key}
+              open={group.current || undefined}
+              className="group/week"
+              data-testid={`tyden-${group.key}`}
+            >
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-1 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open/week:rotate-90" aria-hidden />
+                <span>{group.label}</span>
+                <span className="font-normal text-muted-foreground tabular-nums">
+                  {group.current ? `${group.range} · ` : ""}
+                  {fileCount(group.items.length)}
+                </span>
+              </summary>
+              {group.items.length === 0 ? (
+                <p className="px-1 pb-1 text-sm text-muted-foreground">Tento týden zatím nic. Starší soubory najdete níže.</p>
+              ) : (
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-card overflow-hidden" aria-label={`Sdílené soubory, ${group.label}`}>
+          {group.items.map((file) => {
             const Icon = KIND_ICON[sharedFileKind(file.name)];
             const state = rows[file.id] ?? { phase: "idle" };
             // A client upload our PC already pulled is no longer in R2: no download, a status instead.
@@ -434,6 +468,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                   <button
                     type="button"
                     onClick={() => setConfirming(file.id)}
+                    data-zapis
                     className="mr-1.5 grid h-11 w-11 shrink-0 place-items-center rounded-xl text-muted-foreground hover:text-destructive hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                     aria-label={`Smazat ${file.name}`}
                   >
@@ -495,6 +530,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                         <button
                           type="button"
                           onClick={() => setEditing({ id: file.id, text: file.note ?? "" })}
+                          data-zapis
                           className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
                           <Pencil className="h-4 w-4" /> Upravit
@@ -508,6 +544,7 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
                       <button
                         type="button"
                         onClick={() => setEditing({ id: file.id, text: "" })}
+                        data-zapis
                         className="inline-flex h-11 items-center gap-1.5 rounded-xl px-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <Pencil className="h-4 w-4" /> Přidat popisek
@@ -519,6 +556,10 @@ export default function SharedFiles({ clientId, as }: { clientId: string; as: Se
             );
           })}
         </ul>
+              )}
+            </details>
+          ))}
+        </div>
       )}
     </section>
   );

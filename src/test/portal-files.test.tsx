@@ -20,6 +20,14 @@ const CLIENT = "8487b9d4-eda7-48b1-a4cf-2ffa27481a88";
 const root = path.resolve(__dirname, "../..");
 const read = (p: string) => readFileSync(path.join(root, p), "utf-8");
 
+// Files are grouped by week (2026-12-12): read the rows of every week, newest week first.
+const rowsNow = () =>
+  screen.getAllByRole("list", { name: /^Sdílené soubory/ }).flatMap((l) => within(l).getAllByRole("listitem"));
+const fileRows = async () => {
+  await screen.findAllByRole("list", { name: /^Sdílené soubory/ });
+  return rowsNow();
+};
+
 describe("Soubory rules (shared by the portal and the Worker)", () => {
   it("takes documents, pictures, video and ZIP, and nothing that runs", () => {
     for (const ok of ["Smlouva.PDF", "faktura.docx", "tabulka.xlsx", "IMG_1.HEIC", "klip.MOV", "podklady.zip", "logo.ai"])
@@ -153,8 +161,7 @@ describe("Soubory screen", () => {
   it("lists the client's files newest first and marks what MYVE sent since the last visit", async () => {
     unreadFiles = 1;
     render(<SharedFiles clientId={CLIENT} as="client" />);
-    const list = await screen.findByRole("list", { name: "Sdílené soubory" });
-    const items = within(list).getAllByRole("listitem");
+    const items = await fileRows();
     expect(items[0].textContent).toContain("Smlouva o dílo.pdf");
     expect(items[0].textContent).toContain("Od MYVE");
     expect(items[0].textContent).toContain("Nové");
@@ -173,8 +180,7 @@ describe("Soubory screen", () => {
     expect(markFilesSeen).not.toHaveBeenCalled();
     countsArrived = true;
     rerender(<SharedFiles clientId={CLIENT} as="client" />);
-    const list = screen.getByRole("list", { name: "Sdílené soubory" });
-    await waitFor(() => expect(within(list).getAllByRole("listitem")[0].textContent).toContain("Nové"));
+    await waitFor(() => expect(rowsNow()[0].textContent).toContain("Nové"));
     expect(markFilesSeen).toHaveBeenCalledWith(CLIENT);
   });
 
@@ -230,7 +236,7 @@ describe("Soubory for every client", () => {
     const nav = app.slice(app.indexOf("const CLIENT_NAV"), app.indexOf("const ADMIN_NAV"));
     expect(nav).toContain('{ to: "/soubory", label: "Soubory"');
     expect(app).toMatch(/item\.to === "\/soubory"\s+\? unread\?\.unread_files/);
-    expect(app).toContain('<Route path="soubory" element={<SharedFiles clientId={clientId} as="client" />} />');
+    expect(app).toContain('<Route path="soubory" element={<SharedFiles clientId={clientId} as="client" hasPlanner={hasPlanner} />} />');
   });
 
   it("has its own tab in the admin client screen", () => {

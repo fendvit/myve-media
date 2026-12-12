@@ -572,7 +572,7 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
             <DialogTitle className="font-display">Nahrát záběry</DialogTitle>
             <DialogDescription>
               {as === "client"
-                ? "Cokoli jste natočili. Pokud záběry patří ke konkrétnímu příspěvku, můžete je nahrát i přímo v jeho kartičce."
+                ? "Cokoli jste natočili, sem. Záběry se samy řadí po týdnech: nahoře je tento týden, starší týdny jsou sbalené. Pokud záběry patří ke konkrétnímu příspěvku, můžete je nahrát i přímo v jeho kartičce."
                 : "Záběry, které klient nahrál bez kartičky."}
             </DialogDescription>
           </DialogHeader>
@@ -704,6 +704,7 @@ function DraggableCard({
           type="button"
           onClick={onApprove}
           disabled={approving}
+          data-zapis
           className="mt-1.5 w-full rounded-xl h-10 gap-1.5 text-primary-foreground"
           style={{ background: "var(--gradient-primary)" }}
         >
