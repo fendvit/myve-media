@@ -15,7 +15,7 @@ const read = (p: string) => readFileSync(path.join(root, p), "utf-8");
 
 // Files are grouped by week (2026-12-12): read the rows of every week, newest week first.
 const rowsNow = () =>
-  screen.getAllByRole("list", { name: /^Sdílené soubory/ }).flatMap((l) => within(l).getAllByRole("listitem"));
+  screen.getAllByRole("list", { name: /^Sdílené soubory/ }).flatMap((l) => within(l).getAllByRole("listitem")).filter((li, i, all) => !li.querySelector("li") && all.indexOf(li) === i);
 const fileRows = async () => {
   await screen.findAllByRole("list", { name: /^Sdílené soubory/ });
   return rowsNow();
@@ -127,9 +127,12 @@ beforeEach(() => {
   enqueue.mockClear();
 });
 
+const showSide = async (label: RegExp) => fireEvent.click(await screen.findByRole("tab", { name: label }));
+
 describe("caption + downloads: the screen", () => {
   it("shows the caption under the file to the client, with a copy button", async () => {
     render(<SharedFiles clientId={CLIENT} as="client" />);
+    await showSide(/^Od nás/);
     expect(await screen.findByText(/Triatlon v 45\? Proč ne\./)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Kopírovat popisek" })).toBeTruthy();
     // A client cannot rewrite MYVE's caption.
@@ -138,6 +141,7 @@ describe("caption + downloads: the screen", () => {
 
   it("counts the client's download tap", async () => {
     render(<SharedFiles clientId={CLIENT} as="client" />);
+    await showSide(/^Od nás/);
     fireEvent.click(await screen.findByRole("button", { name: "Stáhnout Díl 1.mp4" }));
     await waitFor(() => expect(recordDownload).toHaveBeenCalledWith("1"));
   });
@@ -155,7 +159,8 @@ describe("caption + downloads: the screen", () => {
     expect(items[0].textContent).toContain("klient stáhl 2×");
     expect(items[1].textContent).toContain("klient zatím nestáhl");
     // A client's own upload has no such line.
-    expect(items[2].textContent).not.toContain("stáhl");
+    await showSide(/^Od klienta/);
+    expect((await fileRows())[0].textContent).not.toContain("stáhl");
   });
 
   it("sends the caption written before picking the file along with the upload", async () => {

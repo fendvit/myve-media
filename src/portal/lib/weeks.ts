@@ -25,6 +25,38 @@ export function fileCount(n: number): string {
   return `${n} souborů`;
 }
 
+/**
+ * One upload = files that one side sent in one go (Vít, 12. 12. 2026: „najednou nahraje 5 souborů,
+ * tak se to tam udělá jako složka“). The database has no batch id, so a batch is read from time:
+ * same sender, each file within 30 minutes of the next (big videos go up one after another and can
+ * take a while each). Input newest first; output batches newest first, files inside newest first.
+ */
+export const BATCH_GAP_MS = 30 * 60 * 1000;
+export function groupUploads<T extends { created_at: string; sender_role: string }>(files: T[]): T[][] {
+  const batches: T[][] = [];
+  for (const file of files) {
+    const last = batches[batches.length - 1];
+    const prev = last?.[last.length - 1];
+    if (
+      prev &&
+      prev.sender_role === file.sender_role &&
+      new Date(prev.created_at).getTime() - new Date(file.created_at).getTime() <= BATCH_GAP_MS
+    ) {
+      last.push(file);
+    } else {
+      batches.push([file]);
+    }
+  }
+  return batches;
+}
+
+/** "po 14. 12. v 8:10" — when an upload started. */
+export function uploadLabel(iso: string): string {
+  const date = new Date(iso);
+  const day = date.toLocaleDateString("cs-CZ", { weekday: "short" });
+  return `${day} ${date.getDate()}. ${date.getMonth() + 1}. v ${date.getHours()}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
 /** Monday 00:00 (local) of the week that holds `date`. */
 export function weekStart(date: Date): Date {
   const start = new Date(date.getFullYear(), date.getMonth(), date.getDate());

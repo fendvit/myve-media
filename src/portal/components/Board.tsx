@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   DndContext,
   DragOverlay,
@@ -348,15 +349,25 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
       {loadError && <p className="text-sm text-destructive">{loadError}</p>}
 
       <div className="flex justify-end">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setUploadsOpen(true)}
-          className="rounded-xl h-11 gap-2 bg-card"
-        >
-          <Upload className="h-4 w-4" />
-          Nahrát záběry
-        </Button>
+        {as === "client" ? (
+          // All footage goes to Soubory → Od vás, one place, by upload (Vít, 12. 12. 2026).
+          <Button asChild variant="outline" className="rounded-xl h-11 gap-2 bg-card">
+            <Link to="/soubory" data-zapis>
+              <Upload className="h-4 w-4" />
+              Nahrát záběry
+            </Link>
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setUploadsOpen(true)}
+            className="rounded-xl h-11 gap-2 bg-card"
+          >
+            <Upload className="h-4 w-4" />
+            Záběry z Plánovače
+          </Button>
+        )}
       </div>
 
       <WeekBlock cards={cards} as={as} onOpen={openCard} />
@@ -556,7 +567,15 @@ export default function Board({ clientId, as }: { clientId: string; as: SenderRo
 
           {editingCard && !editable && <CardDetail card={editingCard} />}
 
-          {editing?.id ? (
+          {as === "client" ? (
+            <p className="text-sm text-muted-foreground border-t border-border pt-4 leading-relaxed">
+              Videa a fotky nahrávejte do{" "}
+              <Link to="/soubory" data-zapis className="font-medium text-foreground underline underline-offset-4">
+                Souborů
+              </Link>
+              , všechno na jedno místo. Vybereme z nich, co se k příspěvku hodí.
+            </p>
+          ) : editing?.id ? (
             <UploadPanel clientId={clientId} cardId={editing.id} files={files} as={as} />
           ) : (
             <p className="text-sm text-muted-foreground border-t border-border pt-4">

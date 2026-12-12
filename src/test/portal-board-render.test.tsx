@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { PortalBoardCard } from "@/portal/lib/types";
 
@@ -55,7 +56,11 @@ beforeEach(() => {
 
 describe("Board as the client", () => {
   it("shows all six columns with the cards in them", async () => {
-    render(<Board clientId="k1" as="client" />);
+    render(
+      <MemoryRouter>
+        <Board clientId="k1" as="client" />
+      </MemoryRouter>,
+    );
     for (const label of ["Návrhy na reely", "Čeká na záběry", "Ve výrobě", "Ke schválení", "Naplánováno", "Zveřejněno"]) {
       expect(await screen.findByRole("region", { name: label })).toBeTruthy();
     }
@@ -64,7 +69,11 @@ describe("Board as the client", () => {
   });
 
   it("offers adding only in the first two columns and approving only what waits", async () => {
-    render(<Board clientId="k1" as="client" />);
+    render(
+      <MemoryRouter>
+        <Board clientId="k1" as="client" />
+      </MemoryRouter>,
+    );
     await screen.findAllByText("Díl 2");
     expect(screen.getByRole("button", { name: "Přidat do sloupce Návrhy na reely" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Přidat do sloupce Čeká na záběry" })).toBeTruthy();
@@ -79,7 +88,11 @@ describe("Board as the client", () => {
 
 describe("Tento týden", () => {
   it("shows the week block above the board with what waits for the client", async () => {
-    render(<Board clientId="k1" as="client" />);
+    render(
+      <MemoryRouter>
+        <Board clientId="k1" as="client" />
+      </MemoryRouter>,
+    );
     const week = await screen.findByRole("region", { name: "Tento týden" });
     expect(within(week).getByText("Čeká na vaše schválení")).toBeTruthy();
     expect(within(week).getByText("Díl 2")).toBeTruthy();
