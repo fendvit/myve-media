@@ -13,6 +13,7 @@ import { FolderOpen, Home, KanbanSquare, ListChecks, Loader2, MessageCircle, Pho
 import CodeGate from "./components/CodeGate";
 import Chat from "./components/Chat";
 import SharedFiles from "./components/SharedFiles";
+import UpdateBanner from "./components/UpdateBanner";
 import PortalShell, { type NavItem } from "./components/PortalShell";
 import AdminClient from "./pages/AdminClient";
 import AdminHome from "./pages/AdminHome";
@@ -343,6 +344,8 @@ export default function PortalApp() {
             <NativeNotificationRouting />
             <PortalRouter />
           </BrowserRouter>
+          {/* Store apps only: "a new version is available" (2026-12-13). */}
+          <UpdateBanner />
         </PortalUnreadProvider>
       </PortalSessionProvider>
     </PortalThemeProvider>
