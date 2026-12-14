@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion, useScroll, useSpring } from "framer-motion";
 import { ArrowRight } from "lucide-react";
@@ -39,6 +39,18 @@ const STEPS = [
   },
 ];
 
+/**
+ * The ribbon box behind the device, in px relative to the device column: from the window's left
+ * edge to its right edge, fully lit from just before the device, faded out over the text column
+ * (Vít, 2026-12-04 + 2026-12-14: „na stranách je to prostě uřízlý … spíš to jde přes tu stránku“).
+ */
+export const ribbonBox = (colLeft: number, colRight: number, vw: number, textEnd: number): CSSProperties => {
+  const fadeFrom = Math.max(0, textEnd - 40); // px from the window's left edge
+  const fadeTo = Math.max(fadeFrom + 120, colLeft + 24);
+  const mask = `linear-gradient(90deg, transparent ${fadeFrom}px, #000 ${fadeTo}px)`;
+  return { left: -colLeft, right: -(vw - colRight), maskImage: mask, WebkitMaskImage: mask };
+};
+
 const SystemSection = () => {
   const reduced = useReducedMotion();
   const listRef = useRef<HTMLOListElement>(null);
@@ -62,6 +74,28 @@ const SystemSection = () => {
     const ro = new ResizeObserver(measure);
     ro.observe(ol);
     return () => ro.disconnect();
+  }, []);
+  // the ribbon box spans the whole window width; its left part fades out over the text column
+  const stageColRef = useRef<HTMLDivElement>(null);
+  const [beam, setBeam] = useState<CSSProperties | null>(null);
+  useLayoutEffect(() => {
+    const col = stageColRef.current;
+    const ol = listRef.current;
+    if (!col || !ol) return;
+    const measure = () => {
+      const c = col.getBoundingClientRect();
+      if (!c.width) return setBeam(null);
+      setBeam(ribbonBox(c.left, c.right, document.documentElement.clientWidth, ol.getBoundingClientRect().right));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(col);
+    ro.observe(ol);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
   const [active, setActive] = useState(0);
   const [settled, setSettled] = useState(true);
@@ -142,11 +176,12 @@ const SystemSection = () => {
             ))}
           </ol>
 
-          {/* desktop: the frame follows the step being read */}
-          <div className="hidden lg:block">
-            <div className="sticky top-[18vh] aspect-[1.1] w-full">
+          {/* desktop: one device that turns into the step being read */}
+          <div ref={stageColRef} className="hidden lg:block">
+            <div className="sticky top-[14vh] h-[min(72vh,44rem)] w-full">
               <div className="relative h-full overflow-visible">
-                <Ribbon className="-inset-x-[30%] inset-y-[8%]" angle={-8} top={50} far={false} />
+                {/* the ribbon runs out to the screen's right edge and fades in from behind the text: no hard end */}
+                <Ribbon className="inset-y-[8%]" style={beam ?? { left: "-30%", right: "-30%" }} angle={-8} top={46} far={false} />
                 <div className="relative h-full">
                   <SystemScene active={active} settled={settled} />
                 </div>
