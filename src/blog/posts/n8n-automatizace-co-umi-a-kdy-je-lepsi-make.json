@@ -1,0 +1,98 @@
+{
+  "slug": "n8n-automatizace-co-umi-a-kdy-je-lepsi-make",
+  "title": "n8n automatizace: co umí, jak funguje a kdy je pro firmu lepší Make",
+  "seoTitle": "n8n automatizace: co umí a kdy zvolit Make | MYVE",
+  "description": "Co je n8n, jak s ním firmy automatizují e-maily, poptávky a data mezi nástroji, v čem se liší od Make a podle čeho si mezi nimi vybrat.",
+  "date": "2026-12-15",
+  "query": "n8n automatizace",
+  "lead": "n8n je nástroj, ve kterém se z jednotlivých kroků skládají automatizace, například zápis poptávky do tabulky a potvrzení zákazníkovi. Oproti Make ho lze provozovat na vlastním serveru a dává víc volnosti pro vlastní kód a umělou inteligenci. Make je zase jednodušší na začátek a nic se kolem něj nespravuje. Rozhoduje hlavně, kde mají být data, kolik kroků automatizace udělá a kdo se o ni bude starat.",
+  "sections": [
+    {
+      "h2": "Co je n8n a k čemu se používá",
+      "text": [
+        "n8n je platforma pro propojování aplikací. V přehledném editoru se na plochu skládají jednotlivé kroky, kterým se říká uzly. Každý uzel dělá jednu věc: přečte nový e-mail, zapíše řádek do tabulky, pošle zprávu, zavolá jiný systém nebo nechá umělou inteligenci shrnout text. Spojením uzlů vznikne postup, který pak běží sám, ať už v určitý čas, nebo když se něco stane.",
+        "Firmy s n8n nejčastěji řeší práci, kterou dnes někdo dělá ručně a pořád stejně: přepisování poptávek z webu do tabulky nebo CRM, odesílání potvrzení zákazníkům, upozornění na nezaplacené faktury, pravidelné přehledy nebo přenos údajů mezi fakturačním systémem a účetnictvím. Co přesně znamená automatizace firmy obecně, popisujeme na stránce [automatizace pro firmy](/automatizace-pro-firmy)."
+      ]
+    },
+    {
+      "h2": "Jak taková automatizace v n8n vypadá v praxi",
+      "text": [
+        "Vezměme běžnou poptávku z webového formuláře. Bez automatizace ji někdo najde ve schránce, opíše do tabulky, odpoví zákazníkovi a snaží se nezapomenout zavolat. V n8n se takový postup sestaví z několika kroků za sebou.",
+        "Formulář pošle údaje do n8n. Ten je zapíše do tabulky nebo CRM, zákazníkovi odešle potvrzovací e-mail a vám pošle upozornění do telefonu. Pokud chcete, může umělá inteligence k poptávce doplnit krátké shrnutí, co zákazník potřebuje. A když se do druhého dne nikdo neozve, n8n vám pošle připomínku.",
+        "Důležité je, že každý krok lze sledovat. V historii běhů je vidět, co automatizace s kterou poptávkou udělala, a když některý krok selže, n8n to umí ohlásit. Nic se tak tiše neztratí."
+      ]
+    },
+    {
+      "h2": "n8n a umělá inteligence",
+      "text": [
+        "n8n má přímo zabudované uzly pro práci s jazykovými modely. Díky nim lze do automatizace vložit krok, ve kterém AI třídí příchozí zprávy, vytahuje údaje z dokumentů, shrnuje dlouhé texty nebo připravuje návrh odpovědi. Výsledek pak automatizace předá dál, například do e-mailu nebo do tabulky.",
+        "Doporučujeme, aby výstupy umělé inteligence, které odcházejí k zákazníkům, nejdříve kontroloval člověk. Takto pracujeme i my: AI nám ke každému příchozímu e-mailu od skutečného člověka připraví koncept odpovědi, ale odeslání je vždy na člověku. Více příkladů, kde AI ve firmě dává smysl, najdete v článku [jak využít AI ve firmě](/blog/jak-vyuzit-ai-ve-firme)."
+      ]
+    },
+    {
+      "h2": "V čem se n8n liší od Make",
+      "text": [
+        "Make (dříve Integromat) funguje na podobném principu. Automatizace se v něm jmenují scénáře a skládají se z modulů. Obě platformy umějí propojit běžné nástroje, jako jsou Google Workspace, Microsoft 365, e-mail, tabulky nebo fakturační systémy. Rozdíly jsou hlavně v provozu, ceně a volnosti."
+      ],
+      "bullets": [
+        "Kde běží: Make je pouze cloudová služba. n8n lze používat v cloudu, nebo ho provozovat na vlastním serveru, takže data nemusí odcházet k dalšímu poskytovateli.",
+        "Jak se platí: Make se platí podle objemu kroků, které scénáře provedou. Cloudová verze n8n se platí podle počtu spuštění celé automatizace, bez ohledu na to, kolik má kroků. U automatizací s mnoha kroky proto může n8n vyjít levněji.",
+        "Náročnost na začátek: Make má velmi přívětivé prostředí a hotových napojení na aplikace v něm najdete hodně. n8n je o něco techničtější.",
+        "Volnost: v n8n lze snadno přidat vlastní kód v JavaScriptu nebo Pythonu a stavět složitější postupy s větvením a opakováním. V Make se složitější logika skládá hůř.",
+        "Správa: Make nevyžaduje žádnou správu serveru. n8n na vlastním serveru je potřeba aktualizovat, zálohovat a hlídat."
+      ]
+    },
+    {
+      "h2": "Kdy zvolit n8n a kdy Make",
+      "text": [
+        "Make bývá dobrá volba, když potřebujete propojit několik běžných nástrojů, automatizace nebudou provádět obrovské množství kroků a nechcete řešit žádný server. Rychle se v něm začíná a jednoduché postupy v něm zvládne upravit i člověk bez technických znalostí.",
+        "n8n se vyplatí spíš tehdy, když automatizace zpracovává hodně záznamů nebo má mnoho kroků, když chcete mít data u sebe, když potřebujete vlastní kód nebo napojení na systém, pro který hotový modul neexistuje, a když má být v automatizaci výrazněji zapojená umělá inteligence.",
+        "V praxi se nástroj vybírá až podle konkrétního postupu, ne obráceně. My stavíme automatizace v n8n i v Make a volíme podle toho, co firma používá, kolik dat se bude zpracovávat a kdo se o automatizaci bude dlouhodobě starat."
+      ]
+    },
+    {
+      "h2": "Na co si dát pozor, než začnete",
+      "bullets": [
+        "Začněte jedním postupem, který vás zdržuje nejvíc, a teprve až běží spolehlivě, přidávejte další.",
+        "Nechte automatizaci nejdříve běžet pod dohledem a výsledky kontrolujte, než jí svěříte práci naplno.",
+        "Nastavte hlídání chyb, aby vám neúspěšný krok nikdy neunikl.",
+        "Dejte automatizaci přístup jen k tomu, co skutečně potřebuje, a hlídejte, jaké osobní údaje kam posíláte.",
+        "Myslete na to, kdo automatizaci upraví, až se změní formulář, ceník nebo postup ve firmě."
+      ]
+    },
+    {
+      "h2": "Udělat si to sám, nebo s dodavatelem",
+      "text": [
+        "Jednoduchou automatizaci, například zápis poptávky do tabulky, si v n8n i v Make zvládne nastavit i šikovný člověk bez programátorských znalostí. Složitější postupy, napojení na více systémů, práce s umělou inteligencí nebo provoz n8n na vlastním serveru už vyžadují zkušenosti a průběžnou péči.",
+        "Pokud nechcete automatizace stavět ani spravovat sami, můžeme to převzít. Projdeme s vámi, co vás zdržuje, navrhneme postup na nástrojích, které už používáte, a postaráme se o provoz. Přehled všeho, co děláme, najdete mezi našimi [službami](/sluzby). Automatické e-maily zákazníkům popisujeme zvlášť na stránce [e-mail marketing a automatizace](/emailing-a-automatizace)."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Je n8n zdarma?",
+      "a": "Verzi pro provoz na vlastním serveru lze za podmínek licence n8n používat bez poplatku za software, platíte ale server a čas na jeho správu. Cloudová verze n8n je placená podle počtu spuštění automatizací."
+    },
+    {
+      "q": "Potřebuji k n8n programovat?",
+      "a": "Na jednoduché automatizace ne, skládají se v grafickém editoru. Programování se hodí u složitějších postupů a napojení na systémy, pro které hotový uzel neexistuje."
+    },
+    {
+      "q": "Je lepší n8n, nebo Make?",
+      "a": "Obecně lepší není ani jeden. Make je jednodušší na začátek a nevyžaduje správu. n8n nabízí víc volnosti, vlastní provoz a u automatizací s mnoha kroky může vyjít levněji."
+    },
+    {
+      "q": "Kde jsou data, když používám n8n?",
+      "a": "U cloudové verze na serverech poskytovatele, u vlastního provozu na serveru, který si zvolíte. Proto se n8n často vybírá tam, kde firma chce mít data pod vlastní kontrolou."
+    },
+    {
+      "q": "Kolik stojí nastavení automatizace v n8n nebo Make?",
+      "a": "Podle rozsahu. Propojení dvou nástrojů je jiná práce než celý obchodní proces. Cenu i termín u nás znáte předem a první konzultace je nezávazná, podrobnosti najdete u [automatizace pro firmy](/automatizace-pro-firmy)."
+    }
+  ],
+  "related": [
+    { "label": "Automatizace pro firmy: co to znamená a jak probíhá", "path": "/automatizace-pro-firmy" },
+    { "label": "Jak využít AI ve firmě: 7 praktických způsobů", "path": "/blog/jak-vyuzit-ai-ve-firme" },
+    { "label": "E-mail marketing a automatizace", "path": "/emailing-a-automatizace" }
+  ]
+}
