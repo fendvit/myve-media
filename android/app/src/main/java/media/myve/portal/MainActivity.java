@@ -37,8 +37,15 @@ public class MainActivity extends BridgeActivity {
         // and it means one layout everywhere: the page already pads for the
         // status bar via env(safe-area-inset-top) (portal.html has
         // viewport-fit=cover) and the listener below handles the keyboard.
-        EdgeToEdge.enable(this);
+        //
+        // Must run AFTER super.onCreate (CHYBY: 1.7 showed a black „MYVE
+        // Portál" title bar with the splash ribbon on top). EdgeToEdge.enable
+        // touches the window's decor view; called before super.onCreate it
+        // built the decor under the launch theme, before BridgeActivity
+        // switched to AppTheme.NoActionBar, so Android drew an action bar with
+        // the splash drawable as its background.
         super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
 
         View webView = getBridge().getWebView();
         ViewCompat.setOnApplyWindowInsetsListener(webView, (view, insets) -> {
