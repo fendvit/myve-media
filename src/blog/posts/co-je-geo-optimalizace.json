@@ -1,0 +1,103 @@
+{
+  "slug": "co-je-geo-optimalizace",
+  "title": "Co je GEO optimalizace a čím se liší od SEO",
+  "seoTitle": "Co je GEO optimalizace a čím se liší od SEO | MYVE",
+  "description": "GEO optimalizace připravuje web tak, aby ho ChatGPT, Perplexity a Google AI uměly přečíst, pochopit a doporučit. Co zahrnuje, čím se liší od SEO a jak začít.",
+  "date": "2026-12-22",
+  "query": "co je geo optimalizace",
+  "lead": "GEO (generative engine optimization) je optimalizace webu pro AI asistenty, jako jsou ChatGPT, Perplexity, Gemini nebo AI odpovědi ve vyhledávání Google. Jejím cílem je, aby asistent dokázal váš web přečíst, správně pochopil, co vaše firma dělá, a když se na to zákazník zeptá, uvedl vás v odpovědi i s odkazem. GEO nenahrazuje SEO, ale staví na něm: technický základ je z velké části společný, liší se hlavně způsob, jakým se obsah používá.",
+  "sections": [
+    {
+      "h2": "Proč vůbec vznikla GEO optimalizace",
+      "text": [
+        "Klasické vyhledávání vrátí seznam odkazů a člověk si sám vybírá, na který klikne. AI asistent místo toho napíše hotovou odpověď: doporučí několik firem, shrne jejich nabídku a připojí zdroje, ze kterých čerpal. Zákazník často na žádný další odkaz neklikne a rozhoduje se rovnou podle toho, co mu asistent napsal.",
+        "Pro firmu to znamená jednoduchou věc. Pokud asistent váš web nepřečte nebo mu neporozumí, v odpovědi nebudete, i když jste ve svém oboru dobří a ve vyhledávání Google se zobrazujete. GEO optimalizace se zabývá právě tím, aby se to nestalo."
+      ]
+    },
+    {
+      "h2": "Čím se GEO liší od SEO",
+      "text": [
+        "SEO (optimalizace pro vyhledávače) usiluje o co nejlepší pozici stránky ve výsledcích vyhledávání. GEO usiluje o to, aby se obsah vašeho webu stal součástí odpovědi, kterou AI vygeneruje. Obě disciplíny se z velké části překrývají, ale kladou důraz na jiné věci."
+      ],
+      "bullets": [
+        "Výsledek: u SEO je to pozice v seznamu odkazů, u GEO zmínka, citace nebo doporučení v odpovědi asistenta.",
+        "Jednotka obsahu: vyhledávač hodnotí celou stránku, AI asistent si z ní bere krátké úseky textu, které odpovídají na konkrétní otázku.",
+        "Čtení webu: Googlebot umí spouštět JavaScript, většina robotů AI asistentů ho nespouští, takže potřebuje text přímo v HTML.",
+        "Důvěryhodnost: u obou hrají roli zmínky o firmě na jiných webech, u GEO navíc to, zda asistent najde stejné informace o vaší firmě na více místech."
+      ]
+    },
+    {
+      "h2": "Z čeho se GEO optimalizace skládá",
+      "text": [
+        "V praxi zahrnuje GEO čtyři oblasti. Základem je technický přístup, bez něj ostatní úpravy nemají účinek, proto se vždy začíná u něj."
+      ],
+      "bullets": [
+        "Technický přístup: soubor robots.txt pouští roboty AI asistentů, text stránek je v HTML i bez JavaScriptu, web má sitemap.xml a soubor llms.txt se stručnou mapou pro jazykové modely.",
+        "Srozumitelný popis firmy: strukturovaná data schema.org s názvem, adresou, službami a častými otázkami, jasné titulky a popisy stránek a jeden hlavní nadpis na každé stránce.",
+        "Obsah, který odpovídá na otázky: nadpisy formulované jako otázky zákazníků, pod nimi přímá odpověď ve dvou až čtyřech větách, konkrétní údaje o službách, regionu a průběhu objednávky.",
+        "Zmínky mimo váš web: profily na katalozích firem, recenze, reference a články, kde je firma uvedena se stejným názvem a stejnými údaji."
+      ]
+    },
+    {
+      "h2": "Jak poznáte, že váš web potřebuje GEO",
+      "text": [
+        "Nejjednodušší test je zeptat se sami. Napište do ChatGPT nebo Perplexity otázku, kterou by položil váš zákazník, například kdo ve vašem městě dělá to, co děláte vy. Pokud se v odpovědi neobjevíte, nebo asistent o vaší firmě uvádí zastaralé či nepřesné údaje, je co zlepšovat.",
+        "Druhým krokem je technická kontrola. Návod, jak ručně ověřit, zda váš web vidí ChatGPT a Google AI, najdete v článku [Jak zjistit, jestli váš web vidí ChatGPT a Google AI](/blog/jak-zjistit-jestli-vas-web-vidi-chatgpt). Rychlejší cestou je naše bezplatná [AI kontrola webu](/ai-kontrola-webu), která za pár sekund vrátí skóre 0–100 v osmi oblastech a seznam konkrétních úprav."
+      ]
+    },
+    {
+      "h2": "Jak s GEO optimalizací začít",
+      "text": [
+        "Doporučujeme postupovat od toho, co má největší dopad a nejméně práce:"
+      ],
+      "bullets": [
+        "Otevřete roboty AI asistentů v souboru robots.txt a odstraňte případnou značku noindex ze stránek, které mají být vidět.",
+        "Ověřte, že se text stránek načte i bez JavaScriptu. Pokud ne, web potřebuje předgenerování (prerender) nebo vykreslení na serveru.",
+        "Doplňte strukturovaná data o firmě, službách a častých otázkách a vytvořte soubor llms.txt.",
+        "Přepište hlavní stránky tak, aby na začátku stála přímá odpověď na otázku zákazníka a dále konkrétní fakta místo obecných slibů.",
+        "Sjednoťte název, adresu, telefon a popis firmy na všech místech, kde o vás na internetu existuje zmínka."
+      ]
+    },
+    {
+      "h2": "Co GEO optimalizace slíbit nemůže",
+      "text": [
+        "Stejně jako u SEO nemůže nikdo poctivě zaručit, že vás konkrétní asistent doporučí na konkrétní otázku. Odpovědi AI se mění podle formulace dotazu, podle zdrojů, které má asistent v danou chvíli k dispozici, i podle verze modelu.",
+        "GEO optimalizace zajistí, že asistent váš web přečte, správně ho pochopí a má z čeho citovat. To je nutný předpoklad, bez kterého se v odpovědích AI objevit nelze. O tom, zda vás nakonec doporučí, dále rozhoduje kvalita vašich služeb, recenze a zmínky o firmě na jiných webech."
+      ]
+    },
+    {
+      "h2": "Jak GEO řešíme u webů, které stavíme",
+      "text": [
+        "U každého webu, který stavíme, je příprava pro AI asistenty součástí základu, ne příplatkem. Každá stránka má text přímo v HTML díky předgenerování, web má sitemap, strukturovaná data o firmě a službách, soubor llms.txt a otevřený přístup pro roboty AI asistentů. Stejně je postavený i web, na kterém tento článek čtete.",
+        "Pokud chcete připravit pro AI svůj současný web, nebo uvažujete o novém, podívejte se na stránku [Tvorba webů pro firmy](/tvorba-webu). Cenu i termín znáte předem a úvodní konzultace je zdarma."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Co znamená zkratka GEO?",
+      "a": "GEO je zkratka anglického generative engine optimization, tedy optimalizace pro generativní vyhledávače. Jde o úpravy webu, díky kterým ho AI asistenti jako ChatGPT, Perplexity nebo Google AI dokážou přečíst, pochopit a citovat."
+    },
+    {
+      "q": "Nahradí GEO klasické SEO?",
+      "a": "Nenahradí. Technický základ obou disciplín je z velké části stejný a vyhledávání Google zůstává pro většinu firem důležitým zdrojem zákazníků. GEO na SEO navazuje a přidává to, co potřebují AI asistenti."
+    },
+    {
+      "q": "Potřebuji kvůli GEO nový web?",
+      "a": "Většinou ne. Mnoho úprav, například robots.txt, strukturovaná data nebo llms.txt, lze doplnit do stávajícího webu. Nový web dává smysl hlavně tehdy, když se současný skládá až v prohlížeči pomocí JavaScriptu a předgenerování na něm nejde rozumně zavést."
+    },
+    {
+      "q": "Jak dlouho trvá, než se GEO projeví?",
+      "a": "Technické úpravy roboti zaznamenají při další návštěvě webu, obvykle během několika dnů až týdnů. Zmínky v odpovědích AI ale závisí i na tom, kdy si asistent zdroje znovu načte, proto se výsledek nedá přesně naplánovat."
+    },
+    {
+      "q": "Kolik GEO optimalizace stojí?",
+      "a": "Záleží na stavu současného webu a rozsahu úprav. Po krátké konzultaci znáte cenu předem. Zjistit, v jakém stavu váš web je, můžete zdarma pomocí AI kontroly webu."
+    }
+  ],
+  "related": [
+    { "label": "AI kontrola webu zdarma", "path": "/ai-kontrola-webu" },
+    { "label": "Jak zjistit, jestli váš web vidí ChatGPT a Google AI", "path": "/blog/jak-zjistit-jestli-vas-web-vidi-chatgpt" },
+    { "label": "Tvorba webů pro firmy", "path": "/tvorba-webu" }
+  ]
+}
